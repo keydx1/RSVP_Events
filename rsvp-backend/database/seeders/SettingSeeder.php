@@ -1,0 +1,29 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\SystemSetting;
+use Illuminate\Database\Seeder;
+
+class SettingSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $settings = [
+            ['key' => 'app.name', 'value' => 'RSVP', 'group' => 'general', 'type' => 'string'],
+            ['key' => 'app.tagline', 'value' => 'Event invitation, RSVP & attendance', 'group' => 'general', 'type' => 'string'],
+            ['key' => 'email.gmail_only', 'value' => '1', 'group' => 'security', 'type' => 'boolean'],
+            ['key' => 'password.min_length', 'value' => '10', 'group' => 'security', 'type' => 'number'],
+            ['key' => 'login.max_attempts', 'value' => '5', 'group' => 'security', 'type' => 'number'],
+            ['key' => 'rsvp.allow_waitlist', 'value' => '0', 'group' => 'rsvp', 'type' => 'boolean'],
+            ['key' => 'rsvp.default_deadline_days', 'value' => '7', 'group' => 'rsvp', 'type' => 'number'],
+            ['key' => 'invitation.link_expiry_days', 'value' => '30', 'group' => 'rsvp', 'type' => 'number'],
+            ['key' => 'ticket.qr_enabled', 'value' => '1', 'group' => 'ticket', 'type' => 'boolean'],
+            ['key' => 'announcement.banner_enabled', 'value' => '1', 'group' => 'announcement', 'type' => 'boolean'],
+        ];
+
+        foreach ($settings as $setting) {
+            SystemSetting::updateOrCreate(['key' => $setting['key']], $setting);
+        }
+    }
+}

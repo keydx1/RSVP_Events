@@ -1,0 +1,215 @@
+/*
+ * Design tokens — extracted from the live CSS of cleverhumanizer.ai
+ * (extraction date: October 8, 2026) and audited for contrast in §3.2.
+ *
+ * Rule: no component may hardcode a hex value. Everything goes through a token
+ * so a single theme toggle restyles the whole application.
+ */
+
+:root {
+  /* ── type + shape ─────────────────────────────────────────────── */
+  --font-display: "Hanken Grotesk", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Inter", "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fs-body: 16.5px;
+  --fs-h1: clamp(30px, 3.4vw, 40px);
+  --fs-h2: clamp(28px, 4vw, 40px);
+  --fs-h3: 22px;
+  --fw-display: 700;
+  --lsp-display: -0.025em;
+  --radius-sm: 12px;
+  --radius-lg: 24px;
+  --content-narrow: 772px;
+  --focus-ring: 0 0 0 3px rgba(14, 123, 84, 0.4);
+
+  /* ── LIGHT (default: no data-theme attribute) ─────────────────── */
+  --bg: #f6f5ef;
+  --bg-alt: #fcfbf7;
+  --ink: #191e1a;
+  --muted: #5b6159;
+  /* Placeholder text is still text: audited against --bg and --bg-alt (§3.2). */
+  --placeholder: #656a61;
+  --line: #e4e3d9;
+  --green: #0e7b54;
+  --green-deep: #0a5c3f;
+  --green-tint: #e7f3ec;
+  --blue: #3b7dd8;
+  --blue-ink: #2a5da8;
+  --blue-bg: rgba(59, 125, 216, 0.14);
+  --pink: #c9508a;
+  --pink-ink: #a33a6c;
+  --pink-bg: rgba(201, 80, 138, 0.13);
+  --danger: #c0453f;
+  --danger-bg: rgba(192, 69, 63, 0.12);
+  --mark: #ffe04d;
+  --mark-ink: #1e2a22;
+  --gold: #f7b500;
+  --panel-dark: #191e1a;
+  /*
+   * Text placed on a solid accent fill (§3.3 "Primary action").
+   * Light: white on --green-deep  = 5.28:1  (passes AA)
+   * Dark:  #131511 on --green     = 7.77:1  (passes AAA)
+   * The audit in §3.2 is explicit that dark-mode accents take *dark* text, so
+   * this is a token rather than a hardcoded utility class.
+   */
+  --on-accent: #ffffff;
+  --nav-bg: rgba(252, 251, 247, 0.9);
+  --overlay: rgba(25, 30, 26, 0.45);
+  --shadow-sm: 0 1px 2px rgba(25, 30, 26, 0.06);
+  --shadow-lg: 0 18px 40px -18px rgba(25, 30, 26, 0.35);
+
+  /* announcement banner (A12) */
+  --ann-bg1: #1b3a2c;
+  --ann-bg2: #1d3f2f;
+  --ann-accent: #6fd6ae;
+  --ann-fg: #f1f0e8;
+
+  /* auth screen brand panel — always a dark surface, re-tinted per theme */
+  --auth-panel-1: #0b2f24;
+  --auth-panel-2: #17523c;
+  --auth-panel-ink: #f2f5ef;
+  --auth-glow: rgba(111, 214, 174, 0.4);
+}
+
+[data-theme="dark"] {
+  --bg: #131511;
+  --bg-alt: #191e1a;
+  --ink: #e9eae2;
+  --muted: #9ea396;
+  --placeholder: #868b82;
+  --line: #2c302a;
+  --green: #3fbd8e;
+  --green-deep: #6fd6ae;
+  --green-tint: #1b3a2c;
+  --blue: #6ba5f0;
+  --blue-ink: #9cc4f7;
+  --blue-bg: rgba(107, 165, 240, 0.16);
+  --pink: #e585b4;
+  --pink-ink: #f3a9cc;
+  --pink-bg: rgba(201, 80, 138, 0.13);
+  --danger: #e8736b;
+  --danger-bg: rgba(232, 115, 107, 0.16);
+  --mark: #ffe04d;
+  /* NOT #FFE9A3 — that combination measures 1.09:1 (§3.2). */
+  --mark-ink: #1e2a22;
+  /* Stars / gold accents get a lift so they do not read as dull on --bg. */
+  --gold: #f7c33d;
+  --panel-dark: #0d0f0c;
+  --on-accent: #131511;
+  --nav-bg: rgba(27, 30, 25, 0.88);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 18px 40px -18px rgba(0, 0, 0, 0.75);
+  --diff-bg: rgba(63, 189, 142, 0.18);
+  --diff-line: #7fcba4;
+  --focus-ring: 0 0 0 3px rgba(63, 189, 142, 0.4);
+  --ann-bg1: #12271e;
+  --ann-bg2: #27563f;
+  --ann-accent: #6fd6ae;
+  --ann-fg: #f1f0e8;
+  --auth-panel-1: #08150f;
+  --auth-panel-2: #123227;
+  --auth-panel-ink: #eaf3ec;
+  --auth-glow: rgba(63, 189, 142, 0.3);
+}
+
+/*
+ * ── base ─────────────────────────────────────────────────────────
+ *
+ * Everything below lives in `@layer base` on purpose. Unlayered CSS always
+ * beats layered CSS, and Tailwind v4 puts its utilities in `@layer utilities`
+ * and the `.rsvp-*` primitives in `@layer components` (app.css). Left
+ * unlayered, `a { color: … }` and `h1 { font-size: … }` silently override every
+ * `text-*` utility and component class: link buttons rendered in --blue-ink on
+ * a green fill (≈1.2:1) and every heading ignored its own text size.
+ *
+ * Inside `base`, these remain the defaults that utilities and components can
+ * override — which is what the class names promise.
+ */
+@layer base {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: var(--fw-display);
+  letter-spacing: var(--lsp-display);
+  line-height: 1.2;
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--fs-h1);
+}
+h2 {
+  font-size: var(--fs-h2);
+}
+h3 {
+  font-size: var(--fs-h3);
+}
+
+a {
+  color: var(--blue-ink);
+}
+
+/* Borders never reach 3:1, so state-bearing UI uses the accents (§3.2 rule 4). */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+::placeholder {
+  color: var(--placeholder);
+}
+
+/* Never signal with colour alone (§3.2 rule 5) — icons and text always accompany it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+} /* @layer base */

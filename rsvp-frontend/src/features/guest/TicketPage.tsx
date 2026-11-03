@@ -1,0 +1,127 @@
+import { useQuery } from '@tanstack/react-query';
+import { QRCodeSVG } from 'qrcode.react';
+import { Download, Printer } from 'lucide-react';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
+import { Button, LinkButton } from '@/components/ui/Button';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
+import { useInvitation } from './useInvitation';
+import { calendarUrl, getTicket, ticketPdfUrl } from '@/api/invitations';
+import { QUERY_KEYS } from '@/lib/constants';
+import { formatDateTime } from '@/lib/formatters';
+
+export function TicketPage() {
+  const { token, data: invitation, isLoading: invitationLoading } = useInvitation();
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: QUERY_KEYS.invitationTicket(token),
+    queryFn: () => getTicket(token),
+    enabled: Boolean(token) && Boolean(invitation?.permissions.ticket),
+    retry: false,
+  });
+
+  if (invitationLoading) {
+    return (
+      <div className="mx-auto max-w-[var(--content-narrow)]">
+        <Skeleton className="h-96" />
+      </div>
+    );
+  }
+
+  if (!invitation?.permissions.ticket) {
+    return (
+      <div className="mx-auto max-w-[var(--content-narrow)]">
+        <Card>
+          <EmptyState
+            title="Your e-ticket is not ready yet"
+            description="Confirm your RSVP and the ticket with its QR code appears here."
+            action={<LinkButton to={`/guest/${token}/rsvp`}>Go to the RSVP form</LinkButton>}
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-[var(--content-narrow)]">
+        <Skeleton className="h-96" />
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />;
+  }
+
+  const { ticket, event, guest } = data;
+  const pdfUrl = ticketPdfUrl(token);
+
+  return (
+    <div className="mx-auto max-w-[var(--content-narrow)] space-y-4">
+      <Card>
+        <CardHeader
+          title="Your e-ticket"
+          description="Present this at the entrance — printed or on your phone."
+          actions={
+            ticket.is_checked_in ? (
+              <Badge tone="success">Checked in</Badge>
+            ) : (
+              <Badge tone="mark">Not scanned yet</Badge>
+            )
+          }
+        />
+
+        <div className="rounded-[var(--radius-lg)] border border-line p-5 text-center">
+          <p className="text-xs tracking-[0.2em] text-muted uppercase">E-ticket</p>
+          <h3 className="font-display mt-1 text-xl font-bold">{event.title}</h3>
+          <p className="rsvp-hint">
+            {formatDateTime(event.starts_at)}
+            {event.venue_name ? ` · ${event.venue_name}` : ''}
+          </p>
+
+          <div className="mt-5 inline-block rounded-[var(--radius-sm)] bg-white p-4">
+            {/* The QR encodes the opaque ticket code the scanner reads. */}
+            <QRCodeSVG
+              value={ticket.qr_payload ?? ticket.ticket_code}
+              size={196}
+              level="M"
+              aria-label={`QR code for ticket ${ticket.ticket_code}`}
+            />
+          </div>
+
+          <p className="font-display mt-4 text-2xl font-bold tracking-[0.15em] text-primary-strong">
+            {ticket.ticket_code}
+          </p>
+          <p className="rsvp-hint mt-1">
+            {guest.name} · {1 + guest.plus_ones_allowed} seat(s) allowed
+          </p>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          <LinkButton to={pdfUrl} variant="secondary" icon={<Download size={16} aria-hidden="true" />}>
+            Download PDF
+          </LinkButton>
+          <Button
+            variant="secondary"
+            onClick={() => window.print()}
+            icon={<Printer size={16} aria-hidden="true" />}
+          >
+            Print
+          </Button>
+          <LinkButton
+            to={calendarUrl(token)}
+            variant="ghost"
+            icon={<Download size={16} aria-hidden="true" />}
+          >
+            Add to calendar
+          </LinkButton>
+        </div>
+
+        <p className="rsvp-hint mt-3">
+          The QR is scanned once. A second scan is recorded as a duplicate and does not count as attendance.
+        </p>
+      </Card>
+    </div>
+  );
+}

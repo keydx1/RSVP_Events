@@ -1,0 +1,218 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/*
+ * Tailwind's built-in `dark:` variant follows prefers-color-scheme, but this
+ * app switches on the `data-theme` attribute (§3.4), so the variant is
+ * redefined to match the attribute instead.
+ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Map the CSS tokens onto Tailwind so components can write bg-surface,
+ * text-ink, border-line, ... instead of reaching for hex values.
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--bg-alt);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-placeholder: var(--placeholder);
+  --color-line: var(--line);
+
+  --color-primary: var(--green-deep);
+  --color-primary-strong: var(--green);
+  --color-primary-tint: var(--green-tint);
+  --color-info: var(--blue-ink);
+  --color-info-accent: var(--blue);
+  --color-info-bg: var(--blue-bg);
+  --color-highlight: var(--pink-ink);
+  --color-highlight-accent: var(--pink);
+  --color-highlight-bg: var(--pink-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-mark: var(--mark);
+  --color-mark-ink: var(--mark-ink);
+  --color-gold: var(--gold);
+  --color-panel-dark: var(--panel-dark);
+  --color-on-accent: var(--on-accent);
+
+  --radius-lg: 24px;
+  --radius-sm: 12px;
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+}
+
+/*
+ * Shared primitives. These are plain CSS classes (not @apply) so they keep
+ * working regardless of Tailwind's internal layering.
+ */
+@layer components {
+  .rsvp-card {
+    background: var(--bg-alt);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /*
+   * Auth brand panel. A layered gradient rather than an image: it inherits the
+   * theme tokens, needs no asset, and stays sharp at any window size.
+   */
+  .rsvp-auth-panel {
+    background:
+      radial-gradient(80% 60% at 10% 0%, var(--auth-glow) 0%, transparent 60%),
+      radial-gradient(70% 55% at 100% 100%, var(--auth-glow) 0%, transparent 55%),
+      linear-gradient(160deg, var(--auth-panel-2) 0%, var(--auth-panel-1) 100%);
+    color: var(--auth-panel-ink);
+  }
+
+  /* Square icon button — top-bar theme switch, and any future chrome control. */
+  .rsvp-icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .rsvp-icon-button:hover {
+    background: var(--bg);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+
+  .rsvp-icon-button:active {
+    transform: translateY(0.5px);
+  }
+
+  .rsvp-input {
+    width: 100%;
+    background: var(--bg-alt);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 0.7rem 0.85rem;
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .rsvp-input:hover {
+    border-color: var(--muted);
+  }
+
+  /* The global focus ring comes from tokens.css; the accent border underneath
+     keeps the focused field visible even when the ring is clipped by a card. */
+  .rsvp-input:focus {
+    border-color: var(--green);
+  }
+
+  .rsvp-input:disabled,
+  .rsvp-input[readonly] {
+    opacity: 0.65;
+    cursor: not-allowed;
+    background: var(--bg);
+  }
+
+  .rsvp-input:disabled:hover,
+  .rsvp-input[readonly]:hover {
+    border-color: var(--line);
+  }
+
+  /* Error state must not rely on colour alone — the field also gets aria-invalid. */
+  .rsvp-input[aria-invalid='true'] {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px var(--danger-bg);
+  }
+
+  .rsvp-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.35rem;
+  }
+
+  .rsvp-hint {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .rsvp-link {
+    color: var(--blue-ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* Sidebar nav item: active state is background + left bar + weight, never
+     colour alone (§4.3 rule 3). */
+  .rsvp-nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.92rem;
+    color: var(--muted);
+    text-align: left;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .rsvp-nav-item:hover:not(:disabled) {
+    background: var(--bg-alt);
+    color: var(--ink);
+  }
+
+  .rsvp-nav-item[aria-current='page'] {
+    background: var(--green-tint);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 0 var(--green);
+  }
+
+  .rsvp-nav-item:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .rsvp-skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+    background: var(--green-deep);
+    color: #fff;
+    padding: 0.6rem 1rem;
+    border-radius: 0 0 var(--radius-sm) 0;
+  }
+
+  .rsvp-skip-link:focus {
+    left: 0;
+  }
+
+  /* Reveal-password control inside a field: quiet until hovered or focused. */
+  .rsvp-field-action {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--muted);
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .rsvp-field-action:hover {
+    color: var(--ink);
+    background: var(--bg);
+  }
+}
