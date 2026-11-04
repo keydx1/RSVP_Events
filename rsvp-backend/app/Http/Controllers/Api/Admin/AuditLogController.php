@@ -7,7 +7,7 @@ use App\Http\Resources\AuditLogResource;
 use App\Models\AuditLog;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
-
+//audit controller
 class AuditLogController extends Controller
 {
     /** GET /api/admin/audit-logs — A10 */

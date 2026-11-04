@@ -25,7 +25,7 @@ import { RSVP_STATUS_LABELS, type RsvpStatus } from '@/types/enums';
 
 /**
  * Chart palette built from the theme tokens, so the charts restyle themselves
- * with the light/dark toggle instead of freezing a light-mode green
+ * with the light/dark toggle instead of freezing a light-mode green.
  */
 const CHART_COLORS = [
   'var(--green)',
