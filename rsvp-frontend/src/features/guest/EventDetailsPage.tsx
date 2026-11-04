@@ -7,7 +7,7 @@ import { useInvitation } from './useInvitation';
 import { calendarUrl } from '@/api/invitations';
 import { countdown, formatDateTime } from '@/lib/formatters';
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONE } from '@/types/enums';
-
+//event details
 export function EventDetailsPage() {
   const { token, data, isLoading, isError, error, refetch } = useInvitation();
 
