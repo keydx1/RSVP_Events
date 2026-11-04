@@ -17,7 +17,7 @@ import { fetchAdminDashboard } from '@/api/admin';
 import { QUERY_KEYS } from '@/lib/constants';
 import { formatDate, formatNumber } from '@/lib/formatters';
 import { EVENT_STATUS_TONE, EVENT_STATUS_LABELS } from '@/types/enums';
-
+//dashboard page
 export function AdminDashboardPage() {
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: QUERY_KEYS.adminDashboard,
