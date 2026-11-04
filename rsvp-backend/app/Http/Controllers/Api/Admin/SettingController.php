@@ -9,7 +9,7 @@ use App\Models\SystemSetting;
 use App\Services\AuditService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
-
+//settings
 class SettingController extends Controller
 {
     public function __construct(private AuditService $audit) {}

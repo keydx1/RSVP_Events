@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Services\ReportService;
 use App\Support\ApiResponse;
-
+//dashboard controller
 class DashboardController extends Controller
 {
     public function __construct(private ReportService $reports) {}

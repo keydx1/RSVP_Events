@@ -9,7 +9,7 @@ use App\Models\Announcement;
 use App\Services\AuditService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
-
+//announcement controller
 class AnnouncementController extends Controller
 {
     public function __construct(private AuditService $audit) {}

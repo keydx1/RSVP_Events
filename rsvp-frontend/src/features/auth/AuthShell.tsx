@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarCheck, QrCode, Users } from 'lucide-react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { APP_NAME } from '@/lib/constants';
-
+//auth
 const HIGHLIGHTS = [
   {
     icon: CalendarCheck,

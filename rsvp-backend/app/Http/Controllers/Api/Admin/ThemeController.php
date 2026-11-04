@@ -12,7 +12,7 @@ use App\Support\ApiResponse;
 use App\Support\Slug;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-
+//theme
 class ThemeController extends Controller
 {
     public function __construct(private AuditService $audit) {}

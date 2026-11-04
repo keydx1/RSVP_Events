@@ -10,7 +10,7 @@ use App\Services\AuditService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-
+//roles
 class RoleController extends Controller
 {
     public function __construct(private AuditService $audit) {}
