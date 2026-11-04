@@ -1,5 +1,3 @@
-//dashboard rsvp controller
-
 <?php
 
 namespace App\Http\Controllers\Api\Admin;

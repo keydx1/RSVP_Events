@@ -9,7 +9,7 @@ import { getInvitationRsvp } from '@/api/invitations';
 import { QUERY_KEYS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/formatters';
 import { RSVP_STATUS_LABELS, RSVP_STATUS_TONE } from '@/types/enums';
-
+//system confirmation
 export function ConfirmationPage() {
   const { token, data: invitation } = useInvitation();
   const { data, isLoading, isError, error, refetch } = useQuery({
