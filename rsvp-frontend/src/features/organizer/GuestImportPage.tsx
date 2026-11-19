@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { BackLink } from '@/components/ui/BackLink';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileSpreadsheet, Upload } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -80,7 +81,7 @@ export function GuestImportPage() {
       <PageHeader
         title="Import guests from CSV"
         description="Four steps: upload, map, preview, confirm."
-        breadcrumb={<Link to={`/organizer/events/${eventId}/guests`}>← Back to guests</Link>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}/guests`}>Back to guests</BackLink>}
       />
 
       {/* Step indicator */}

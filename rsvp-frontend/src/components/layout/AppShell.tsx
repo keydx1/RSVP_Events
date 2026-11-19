@@ -1,11 +1,11 @@
 import { useEffect, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Menu, LogOut, X } from 'lucide-react';
 import { useSidebarStore } from '@/stores/sidebarStore';
 import { SidebarNav, type NavItem } from './SidebarNav';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
-import { APP_NAME } from '@/lib/constants';
+import { Brand, BrandMark, BrandWordmark } from './Brand';
 import { useAuth } from '@/hooks/useAuth';
 import { roleHome } from '@/lib/roleHome';
 import { ThemeToggle } from './ThemeToggle';
@@ -68,7 +68,10 @@ export function AppShell({
         aria-label="Sidebar"
       >
         <div className="flex items-center justify-between gap-2 px-4 pt-4 lg:hidden">
-          <span className="font-display font-bold">{APP_NAME}</span>
+          <span className="flex items-center gap-2">
+            <BrandMark size={26} />
+            <BrandWordmark className="text-base" />
+          </span>
           <button
             type="button"
             onClick={close}
@@ -188,18 +191,5 @@ export function SidebarBrand({ subtitle }: { subtitle: string }) {
    * at "/" any more, because "/" is now the public website — the brand mark
    * should not drop a signed-in organizer onto the marketing page.
    */
-  return (
-    <Link
-      to={roleHome(role)}
-      className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-1 py-1 hover:bg-bg"
-    >
-      <span className="grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] bg-primary text-[color:var(--on-accent)] font-display font-bold">
-        R
-      </span>
-      <span>
-        <span className="block font-display text-base font-bold leading-tight">{APP_NAME}</span>
-        <span className="block text-xs text-muted">{subtitle}</span>
-      </span>
-    </Link>
-  );
+  return <Brand to={roleHome(role)} subtitle={subtitle} />;
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\MediaController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,12 @@ Route::post('/register', [AuthController::class, 'register'])->middleware('throt
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle.login');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1,forgot');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1,reset');
+
+// Uploaded invitation photos. Public like the invitation itself: an <img> tag
+// cannot carry a bearer token, and the files are already shown to every guest.
+Route::get('/media/{path}', MediaController::class)
+    ->where('path', '.*')
+    ->middleware('throttle:120,1,media');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);

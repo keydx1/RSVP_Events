@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import { BackLink } from '@/components/ui/BackLink';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, Copy, Link2, Mail, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
-import { sendInvitations, shareInvitations, type SendInvitationsResult, type ShareResult } from '@/api/organizer';
+import { InvitationCanvas } from '@/features/invitation/InvitationCanvas';
+import { getEvent, sendInvitations, shareInvitations, type SendInvitationsResult, type ShareResult } from '@/api/organizer';
 import { toApiError } from '@/api/client';
+import { QUERY_KEYS } from '@/lib/constants';
 import { toast } from '@/stores/toastStore';
 import { formatDateTime } from '@/lib/formatters';
 
@@ -18,6 +22,14 @@ export function InvitationsPage() {
   const [sent, setSent] = useState<SendInvitationsResult | null>(null);
   const [share, setShare] = useState<ShareResult | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+
+  // The invitation preview is the event's applied design: the same template the
+  // guest page renders for every generated link.
+  const eventQuery = useQuery({
+    queryKey: QUERY_KEYS.organizerEvent(eventId),
+    queryFn: () => getEvent(eventId),
+    enabled: Boolean(eventId),
+  });
 
   const sendMutation = useMutation({
     mutationFn: () => sendInvitations(eventId, { all: true }),
@@ -33,6 +45,14 @@ export function InvitationsPage() {
     onSuccess: (data) => setShare(data),
     onError: (error) => toast.error(toApiError(error).message),
   });
+
+  // Links always point at the app that is currently open (the Vite origin in
+  // development, the deployed domain in production). The API host only serves
+  // /api, so its absolute URLs would 404 in a browser.
+  const guestInvitationUrl = (token: string) =>
+    `${window.location.origin}/guest/${token}/invitation`;
+  const publicEventUrl = share ? `${window.location.origin}/guest/public/${share.slug}` : '';
+  const appliedDesign = eventQuery.data?.template?.design ?? null;
 
   async function copy(value: string) {
     try {
@@ -50,8 +70,42 @@ export function InvitationsPage() {
       <PageHeader
         title="Invitations"
         description="Send every guest their personal invitation link, or share the public event link."
-        breadcrumb={<Link to={`/organizer/events/${eventId}`}>← Back to event</Link>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
       />
+
+      {eventQuery.data && (
+        <Card className="mb-4">
+          <CardHeader
+            title="Invitation preview"
+            description="Every generated link opens this exact design — the same photo, wording and orientation."
+            actions={
+              <Badge tone="info">
+                {eventQuery.data.template?.design?.orientation === 'landscape'
+                  ? 'Landscape'
+                  : 'Portrait'}
+              </Badge>
+            }
+          />
+
+          {appliedDesign ? (
+            <div
+              className={`mx-auto ${
+                appliedDesign.orientation === 'landscape' ? 'max-w-[760px]' : 'max-w-[360px]'
+              }`}
+            >
+              <InvitationCanvas design={appliedDesign} event={eventQuery.data} />
+            </div>
+          ) : (
+            <p className="rsvp-hint">
+              This event has no designed invitation yet.{' '}
+              <Link to={`/organizer/events/${eventId}/invitation`} className="rsvp-link">
+                Design it now
+              </Link>{' '}
+              so every generated link shows your chosen template.
+            </p>
+          )}
+        </Card>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
@@ -82,11 +136,11 @@ export function InvitationsPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => void copy(invitation.url)}
+                      onClick={() => void copy(guestInvitationUrl(invitation.token))}
                       aria-label={`Copy invitation link for ${invitation.name}`}
                       className="rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-surface hover:text-ink"
                     >
-                      {copied === invitation.url ? (
+                      {copied === guestInvitationUrl(invitation.token) ? (
                         <Check size={15} aria-hidden="true" className="text-primary-strong" />
                       ) : (
                         <Copy size={15} aria-hidden="true" />
@@ -118,8 +172,8 @@ export function InvitationsPage() {
               <Field label="Public event link">
                 {(ids) => (
                   <div className="flex gap-2">
-                    <Input {...ids} readOnly value={share.public_url} />
-                    <Button variant="secondary" onClick={() => void copy(share.public_url)}>
+                    <Input {...ids} readOnly value={publicEventUrl} />
+                    <Button variant="secondary" onClick={() => void copy(publicEventUrl)}>
                       Copy
                     </Button>
                   </div>

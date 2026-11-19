@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { BackLink } from '@/components/ui/BackLink';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Download, Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
+import { Copy, Download, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button, LinkButton } from '@/components/ui/Button';
@@ -16,11 +17,15 @@ import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
 import { Pagination } from '@/components/ui/Pagination';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import {
+  addGuestCompanion,
   createGuest,
   deleteGuest,
+  deleteGuestCompanion,
   guestExportUrl,
   listGuests,
   updateGuest,
+  updateGuestCompanion,
+  type CompanionPayload,
   type GuestPayload,
 } from '@/api/organizer';
 import { toApiError } from '@/api/client';
@@ -29,9 +34,15 @@ import { usePagination } from '@/hooks/usePagination';
 import { QUERY_KEYS } from '@/lib/constants';
 import { toast } from '@/stores/toastStore';
 import { RSVP_STATUSES, RSVP_STATUS_LABELS, RSVP_STATUS_TONE, type RsvpStatus } from '@/types/enums';
-import type { Guest } from '@/types/models';
+import type { Guest, RsvpCompanion } from '@/types/models';
 
 const EMPTY: GuestPayload = { name: '', email: '', phone: '', group_name: '', plus_ones_allowed: 0 };
+
+/** Seats this guest's party needs: the RSVP count, or 1 + named companions. */
+function partySize(guest: Guest): number {
+  const named = 1 + (guest.companions?.length ?? 0);
+  return guest.rsvp?.status === 'confirmed' ? Math.max(guest.rsvp.guest_count, named) : named;
+}
 
 export function GuestsPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,6 +57,17 @@ export function GuestsPage() {
   const [form, setForm] = useState<GuestPayload>(EMPTY);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Guest | null>(null);
+
+  // Companion management modal: view, add, edit and remove plus-ones.
+  const [companionGuest, setCompanionGuest] = useState<Guest | null>(null);
+  const [companionError, setCompanionError] = useState<string | null>(null);
+  const [companionForm, setCompanionForm] = useState<{
+    id: number | null;
+    name: string;
+    email: string;
+    phone: string;
+    dietary_restrictions: string;
+  }>({ id: null, name: '', email: '', phone: '', dietary_restrictions: '' });
 
   const debouncedSearch = useDebounce(search);
   const params = {
@@ -87,6 +109,41 @@ export function GuestsPage() {
     onError: (error) => toast.error(toApiError(error).message),
   });
 
+  const saveCompanionMutation = useMutation({
+    mutationFn: () => {
+      if (!companionGuest) throw new Error('Choose a guest first.');
+
+      const payload: CompanionPayload = {
+        name: companionForm.name.trim(),
+        email: companionForm.email.trim() || null,
+        phone: companionForm.phone.trim() || null,
+        dietary_restrictions: companionForm.dietary_restrictions.trim() || null,
+      };
+
+      return companionForm.id
+        ? updateGuestCompanion(eventId, companionForm.id, payload)
+        : addGuestCompanion(eventId, companionGuest.id, payload);
+    },
+    onSuccess: (guest) => {
+      toast.success(companionForm.id ? 'Companion updated.' : 'Companion added.');
+      setCompanionGuest(guest);
+      setCompanionForm({ id: null, name: '', email: '', phone: '', dietary_restrictions: '' });
+      setCompanionError(null);
+      void queryClient.invalidateQueries({ queryKey: ['organizer', 'event', eventId] });
+    },
+    onError: (error) => setCompanionError(toApiError(error).message),
+  });
+
+  const removeCompanionMutation = useMutation({
+    mutationFn: (companionId: number) => deleteGuestCompanion(eventId, companionId),
+    onSuccess: () => {
+      toast.success('Companion removed.');
+      setCompanionGuest(null);
+      void queryClient.invalidateQueries({ queryKey: ['organizer', 'event', eventId] });
+    },
+    onError: (error) => setCompanionError(toApiError(error).message),
+  });
+
   function openCreate() {
     setForm(EMPTY);
     setEditing(null);
@@ -113,6 +170,23 @@ export function GuestsPage() {
     setFieldError(null);
   }
 
+  function openCompanions(guest: Guest) {
+    setCompanionGuest(guest);
+    setCompanionError(null);
+    setCompanionForm({ id: null, name: '', email: '', phone: '', dietary_restrictions: '' });
+  }
+
+  function editCompanion(companion: RsvpCompanion) {
+    setCompanionForm({
+      id: companion.id,
+      name: companion.name,
+      email: companion.email ?? '',
+      phone: companion.phone ?? '',
+      dietary_restrictions: companion.dietary_restrictions ?? '',
+    });
+    setCompanionError(null);
+  }
+
   async function copyInvitation(guest: Guest) {
     const url = `${window.location.origin}/guest/${guest.invitation_token}/invitation`;
     try {
@@ -128,7 +202,7 @@ export function GuestsPage() {
       <PageHeader
         title="Guests"
         description="Everyone invited to this event, with their RSVP status."
-        breadcrumb={<Link to={`/organizer/events/${eventId}`}>← Back to event</Link>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
         actions={
           <>
             <Button
@@ -173,7 +247,7 @@ export function GuestsPage() {
         </div>
 
         {isLoading ? (
-          <TableSkeleton columns={5} />
+          <TableSkeleton columns={6} />
         ) : isError ? (
           <ErrorState onRetry={() => void refetch()} />
         ) : !data?.items.length ? (
@@ -187,9 +261,10 @@ export function GuestsPage() {
           <>
             <Table>
               <THead>
+                <TH>Guest No.</TH>
                 <TH>Guest</TH>
                 <TH>Group</TH>
-                <TH>Plus ones</TH>
+                <TH>Party</TH>
                 <TH>RSVP</TH>
                 <TH>Invited</TH>
                 <TH className="text-right">Actions</TH>
@@ -197,12 +272,30 @@ export function GuestsPage() {
               <TBody>
                 {data.items.map((guest) => (
                   <TR key={guest.id}>
+                    <TD className="whitespace-nowrap font-mono text-xs text-muted">
+                      {guest.guest_number ?? '—'}
+                    </TD>
                     <TD>
                       <span className="block font-medium">{guest.name}</span>
                       <span className="block text-xs text-muted">{guest.email ?? guest.phone ?? '—'}</span>
                     </TD>
                     <TD className="text-sm">{guest.group_name ?? '—'}</TD>
-                    <TD>{guest.plus_ones_allowed}</TD>
+                    <TD>
+                      <span className="block text-sm font-medium">
+                        {partySize(guest)} seat
+                        {partySize(guest) === 1 ? '' : 's'}
+                      </span>
+                      {guest.companions?.length ? (
+                        <span className="block max-w-[190px] truncate text-xs text-muted" title={guest.companions.map((c) => c.name).join(', ')}>
+                          with {guest.companions.map((c) => c.name).join(', ')}
+                        </span>
+                      ) : (
+                        <span className="block text-xs text-muted">
+                          Up to {guest.companion_limit ?? guest.plus_ones_allowed} plus-one
+                          {(guest.companion_limit ?? guest.plus_ones_allowed) === 1 ? '' : 's'}
+                        </span>
+                      )}
+                    </TD>
                     <TD>
                       {guest.rsvp ? (
                         <Badge tone={RSVP_STATUS_TONE[guest.rsvp.status]}>
@@ -228,6 +321,14 @@ export function GuestsPage() {
                           className="rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-surface hover:text-ink"
                         >
                           <Copy size={15} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openCompanions(guest)}
+                          aria-label={`Manage companions for ${guest.name}`}
+                          className="rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-surface hover:text-ink"
+                        >
+                          <Users size={15} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -326,6 +427,142 @@ export function GuestsPage() {
                 />
               )}
             </Field>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(companionGuest)}
+        onClose={() => setCompanionGuest(null)}
+        title={`Companions · ${companionGuest?.name ?? ''}`}
+        description={
+          companionGuest && (companionGuest.companion_limit ?? 0) === 0
+            ? 'Plus-ones are disabled for this event. Enable them in Theme & template.'
+            : `Up to ${companionGuest?.companion_limit ?? 0} companion(s) for this invitation. They count towards attendance and seating.`
+        }
+        footer={
+          <Button variant="secondary" onClick={() => setCompanionGuest(null)}>
+            Close
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          {companionError && (
+            <div role="alert" className="rounded-[var(--radius-sm)] bg-danger-bg p-3 text-sm text-danger">
+              {companionError}
+            </div>
+          )}
+
+          {companionGuest?.companions?.length ? (
+            <ul className="space-y-2">
+              {companionGuest.companions.map((companion) => (
+                <li
+                  key={companion.id}
+                  className="flex items-start justify-between gap-2 rounded-[var(--radius-sm)] border border-line p-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{companion.name}</p>
+                    <p className="rsvp-hint truncate">
+                      {[companion.email, companion.phone].filter(Boolean).join(' · ') || 'No contact details'}
+                    </p>
+                    {companion.dietary_restrictions && (
+                      <p className="rsvp-hint truncate">Dietary: {companion.dietary_restrictions}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => editCompanion(companion)}
+                      aria-label={`Edit ${companion.name}`}
+                      className="rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-surface hover:text-ink"
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeCompanionMutation.mutate(companion.id)}
+                      aria-label={`Remove ${companion.name}`}
+                      className="rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-danger-bg hover:text-danger"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rsvp-hint">No companions registered yet.</p>
+          )}
+
+          <div className="space-y-3 border-t border-line pt-4">
+            <p className="rsvp-label">{companionForm.id ? 'Edit companion' : 'Add a companion'}</p>
+            <Field label="Full name" required>
+              {(ids) => (
+                <Input
+                  {...ids}
+                  value={companionForm.name}
+                  maxLength={180}
+                  onChange={(event) => setCompanionForm({ ...companionForm, name: event.target.value })}
+                />
+              )}
+            </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Email">
+                {(ids) => (
+                  <Input
+                    {...ids}
+                    type="email"
+                    value={companionForm.email}
+                    onChange={(event) => setCompanionForm({ ...companionForm, email: event.target.value })}
+                  />
+                )}
+              </Field>
+              <Field label="Phone">
+                {(ids) => (
+                  <Input
+                    {...ids}
+                    type="tel"
+                    value={companionForm.phone}
+                    onChange={(event) => setCompanionForm({ ...companionForm, phone: event.target.value })}
+                  />
+                )}
+              </Field>
+            </div>
+            <Field label="Dietary restrictions">
+              {(ids) => (
+                <Input
+                  {...ids}
+                  value={companionForm.dietary_restrictions}
+                  onChange={(event) =>
+                    setCompanionForm({ ...companionForm, dietary_restrictions: event.target.value })
+                  }
+                />
+              )}
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => saveCompanionMutation.mutate()}
+                loading={saveCompanionMutation.isPending}
+                disabled={
+                  companionForm.name.trim().length < 2 ||
+                  (companionGuest?.companion_limit ?? 0) === 0 ||
+                  (!companionForm.id &&
+                    (companionGuest?.companions?.length ?? 0) >= (companionGuest?.companion_limit ?? 0))
+                }
+              >
+                {companionForm.id ? 'Save companion' : 'Add companion'}
+              </Button>
+              {companionForm.id && (
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    setCompanionForm({ id: null, name: '', email: '', phone: '', dietary_restrictions: '' })
+                  }
+                >
+                  Cancel edit
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </Modal>

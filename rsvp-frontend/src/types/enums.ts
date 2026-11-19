@@ -7,6 +7,10 @@ export type EventStatus = (typeof EVENT_STATUSES)[number];
 export const RSVP_STATUSES = ['pending', 'confirmed', 'declined', 'maybe'] as const;
 export type RsvpStatus = (typeof RSVP_STATUSES)[number];
 
+/** Attendance confirmations collected from a generated invitation link. */
+export const ATTENDANCE_STATUSES = ['attending', 'not_attending'] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
 export const CHECK_IN_RESULTS = ['success', 'duplicate', 'invalid'] as const;
 export type CheckInResult = (typeof CHECK_IN_RESULTS)[number];
 
@@ -73,6 +77,24 @@ export const RSVP_STATUS_LABELS: Record<RsvpStatus, string> = {
   confirmed: 'Confirmed',
   declined: 'Declined',
   maybe: 'Maybe',
+};
+
+/** Guest-facing attendance wording for the RSVP dashboard and confirmation. */
+export const RSVP_ATTENDANCE_LABELS: Record<RsvpStatus, string> = {
+  pending: 'No response',
+  confirmed: 'Attending',
+  declined: 'Not attending',
+  maybe: 'Maybe',
+};
+
+export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatus, string> = {
+  attending: 'Attending',
+  not_attending: 'Not attending',
+};
+
+export const ATTENDANCE_STATUS_TONE: Record<AttendanceStatus, 'success' | 'danger'> = {
+  attending: 'success',
+  not_attending: 'danger',
 };
 
 export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {

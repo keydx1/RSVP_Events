@@ -15,7 +15,7 @@ class Rsvp extends Model
     protected $table = 'rsvps';
 
     protected $fillable = [
-        'event_id', 'guest_id', 'status', 'guest_count', 'dietary_restrictions', 'message', 'responded_at',
+        'event_id', 'guest_id', 'status', 'guest_count', 'dietary_restrictions', 'message', 'decline_reason', 'responded_at',
     ];
 
     protected function casts(): array
@@ -40,5 +40,10 @@ class Rsvp extends Model
     public function ticket(): HasOne
     {
         return $this->hasOne(Ticket::class);
+    }
+
+    public function companions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(RsvpCompanion::class, 'guest_id', 'guest_id');
     }
 }

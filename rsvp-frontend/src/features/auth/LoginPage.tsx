@@ -1,25 +1,27 @@
-import { Link } from 'react-router-dom';
 import { AuthShell } from './AuthShell';
+import { useAuthCopy } from './authCopy';
 import { LoginForm } from './LoginForm';
+import { LinkButton } from '@/components/ui/Button';
 //login
 /**
  * §4.4 — the full-page sign-in. The form itself lives in `LoginForm` so the
  * website's sign-in dialog renders exactly the same fields.
+ *
+ * The second action sits in the card, below a rule, in the style of the
+ * familiar social sign-in screen: signing in stays the one loud button and
+ * creating an account is the quiet alternative right underneath it.
  */
 export function LoginPage() {
+  const copy = useAuthCopy();
+
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in with your Gmail address to pick up where you left off."
-      footer={
-        <>
-          <p>
-            New here?{' '}
-            <Link to="/sign-up" className="rsvp-link font-semibold">
-              Create an account
-            </Link>
-          </p>
-        </>
+      title={copy.signInTitle}
+      subtitle={copy.signInSubtitle}
+      cardAction={
+        <LinkButton to="/sign-up" variant="secondary" size="lg" fullWidth className="font-semibold">
+          {copy.createAccount}
+        </LinkButton>
       }
     >
       <LoginForm />

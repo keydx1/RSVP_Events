@@ -75,6 +75,50 @@ export function Button({
   );
 }
 
+interface ExternalLinkButtonProps extends BaseProps {
+  href: string;
+  /** Ask the browser to save the response instead of opening it. */
+  download?: boolean | string;
+  /** Open in a new tab (e.g. to view a PDF before saving it). */
+  newTab?: boolean;
+}
+
+/**
+ * A real `<a href>` for API endpoints that return a file (PDF, .ics, CSV).
+ * React Router's Link would intercept the click and render the SPA's 404
+ * instead of letting the browser download the response.
+ */
+export function ExternalLinkButton({
+  href,
+  download = false,
+  newTab = false,
+  variant = 'primary',
+  size = 'md',
+  icon,
+  fullWidth = false,
+  className,
+  children,
+}: ExternalLinkButtonProps) {
+  return (
+    <a
+      href={href}
+      download={download || undefined}
+      target={newTab ? '_blank' : undefined}
+      rel={newTab ? 'noreferrer' : undefined}
+      className={cn(
+        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-semibold transition',
+        VARIANTS[variant],
+        SIZES[size],
+        fullWidth && 'w-full',
+        className,
+      )}
+    >
+      {icon}
+      {children}
+    </a>
+  );
+}
+
 interface LinkButtonProps extends BaseProps {
   to: string;
 }

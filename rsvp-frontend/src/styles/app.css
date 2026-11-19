@@ -62,10 +62,101 @@
    */
   .rsvp-auth-panel {
     background:
-      radial-gradient(80% 60% at 10% 0%, var(--auth-glow) 0%, transparent 60%),
-      radial-gradient(70% 55% at 100% 100%, var(--auth-glow) 0%, transparent 55%),
+      linear-gradient(100deg, var(--auth-scrim) 0%, transparent 64%),
+      radial-gradient(62% 46% at 6% 0%, var(--auth-glow) 0%, transparent 62%),
+      radial-gradient(58% 48% at 102% 102%, var(--auth-glow) 0%, transparent 58%),
+      radial-gradient(45% 32% at 94% 6%, rgba(255, 255, 255, 0.1) 0%, transparent 72%),
       linear-gradient(160deg, var(--auth-panel-2) 0%, var(--auth-panel-1) 100%);
     color: var(--auth-panel-ink);
+  }
+
+  /*
+   * Fine grid behind the auth hero. Masked with a radial fade so it dissolves
+   * before the panel edges and never reads as a table.
+   */
+  .rsvp-auth-grid {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+    background-size: 46px 46px;
+    -webkit-mask-image: radial-gradient(72% 60% at 62% 32%, #000 0%, transparent 78%);
+    mask-image: radial-gradient(72% 60% at 62% 32%, #000 0%, transparent 78%);
+    pointer-events: none;
+  }
+
+  /* Quiet feature pill on the auth hero. */
+  .rsvp-auth-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--auth-panel-ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .rsvp-auth-chip svg {
+    flex: none;
+    opacity: 0.85;
+  }
+
+  /*
+   * Auth card: a soft brand wash behind the centred heading, plus a hairline
+   * of brand colour along the top edge that separates the card from the page
+   * without adding another shadow.
+   */
+  .rsvp-auth-card {
+    background: linear-gradient(180deg, var(--green-tint) 0%, var(--bg-alt) 136px);
+  }
+
+  /* Fields sit slightly recessed inside the auth card in both themes, so the
+     input edges read without relying on the border alone. */
+  .rsvp-auth-card .rsvp-input {
+    background: var(--bg);
+  }
+
+  .rsvp-auth-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(90deg, var(--green) 0%, var(--green) 45%, transparent 100%);
+  }
+
+  /*
+   * Preview plate inside the fixed editor board. Switching portrait ↔
+   * landscape remounts the plate (keyed on orientation), so this small fade and
+   * lift plays once per switch. The mount around it never moves or resizes.
+   */
+  .rsvp-preview-plate {
+    animation: rsvp-plate-swap 220ms ease-out;
+  }
+
+  /*
+   * Desktop form column gets a soft vertical tint so the card sits on a
+   * slightly lighter surface than the page, the way a social sign-in screen
+   * separates its card from the background.
+   */
+  @media (min-width: 64rem) {
+    .rsvp-auth-form-panel {
+      background: linear-gradient(180deg, var(--bg) 0%, var(--bg-alt) 100%);
+    }
+  }
+
+  /*
+   * Account screens (sign in, sign up, reset). A soft brand wash behind the
+   * logo and card keeps them reading as separate surfaces on a narrow screen,
+   * and disappears behind the desktop hero panel.
+   */
+  .rsvp-auth-page {
+    background:
+      radial-gradient(85% 48% at 50% -10%, var(--auth-page-glow) 0%, transparent 68%),
+      radial-gradient(65% 40% at 102% 104%, var(--auth-page-glow-2) 0%, transparent 72%),
+      var(--bg);
   }
 
   /* Square icon button — top-bar theme switch, and any future chrome control. */
@@ -129,6 +220,98 @@
   .rsvp-input[aria-invalid='true'] {
     border-color: var(--danger);
     box-shadow: 0 0 0 3px var(--danger-bg);
+  }
+
+  /*
+   * Date and time fields (date, datetime-local, time) draw their calendar glyph
+   * with the browser's native control colour. `color-scheme` in tokens.css
+   * flips it for `[data-theme='dark']`; this block only keeps the glyph aligned
+   * with --muted in light mode and gives it clear hover/focus states in both.
+   */
+  .rsvp-input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.15s ease;
+  }
+
+  .rsvp-input:hover::-webkit-calendar-picker-indicator,
+  .rsvp-input:focus::-webkit-calendar-picker-indicator {
+    opacity: 1;
+  }
+
+  /*
+   * Fallback for engines that ignore `color-scheme`: those still paint a black
+   * glyph, so invert it only in dark mode. Engines that honour color-scheme
+   * already render a light glyph and must be left alone, otherwise the invert
+   * would turn it dark again.
+   */
+  @supports not (color-scheme: dark) {
+    [data-theme='dark'] .rsvp-input::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+    }
+  }
+
+  /*
+   * Select: the native arrow is painted by the OS, ignores our tokens and
+   * looks different in every browser, so it is hidden and replaced with a
+   * chevron that follows the theme and reacts to hover/focus.
+   */
+  .rsvp-select {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rsvp-select__control {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    padding-right: 2.4rem;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .rsvp-select__control:disabled {
+    cursor: not-allowed;
+  }
+
+  .rsvp-select__chevron {
+    position: absolute;
+    top: 50%;
+    right: 0.85rem;
+    width: 1rem;
+    height: 1rem;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    transition: color 0.15s ease;
+  }
+
+  .rsvp-select:hover .rsvp-select__chevron {
+    color: var(--ink);
+  }
+
+  .rsvp-select:focus-within .rsvp-select__chevron {
+    color: var(--green);
+  }
+
+  .rsvp-select__control:disabled + .rsvp-select__chevron {
+    opacity: 0.55;
+  }
+
+  /* Compact select: matches the sm button height in table rows. */
+  .rsvp-select--compact .rsvp-select__control {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+    padding-left: 0.6rem;
+    padding-right: 1.9rem;
+    font-size: 0.8rem;
+  }
+
+  .rsvp-select--compact .rsvp-select__chevron {
+    right: 0.55rem;
+    width: 0.85rem;
+    height: 0.85rem;
   }
 
   .rsvp-label {
@@ -198,6 +381,119 @@
     left: 0;
   }
 
+  /* Back navigation: a muted pill whose icon chip warms up on hover/focus. */
+  .rsvp-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.2rem 0.8rem 0.2rem 0.2rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .rsvp-back-link__icon {
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: none;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg-alt);
+    color: var(--ink);
+    transition:
+      transform 0.18s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .rsvp-back-link:hover {
+    color: var(--ink);
+  }
+
+  .rsvp-back-link:hover .rsvp-back-link__icon,
+  .rsvp-back-link:focus-visible .rsvp-back-link__icon {
+    transform: translateX(-2px);
+    background: var(--green-tint);
+    border-color: var(--green);
+    color: var(--green-deep);
+  }
+
+  .rsvp-back-link:active .rsvp-back-link__icon {
+    transform: translateX(-2px) translateY(0.5px);
+  }
+
+  /*
+   * "All events" pill in a card header: quiet at rest, accent on hover, with
+   * the arrow nudging toward the list it opens.
+   */
+  .rsvp-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg-alt);
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .rsvp-card-link__icon {
+    flex: none;
+    transition: transform 0.18s ease;
+  }
+
+  .rsvp-card-link:hover {
+    border-color: var(--green);
+    background: var(--green-tint);
+    color: var(--green-deep);
+  }
+
+  .rsvp-card-link:hover .rsvp-card-link__icon {
+    transform: translateX(2px);
+  }
+
+  .rsvp-card-link:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+  }
+
+  /*
+   * The loading screen's progress cue: the RSVPEvent wordmark fades in and out.
+   * The text is the indicator — there is no spinner circle on that screen.
+   */
+  .rsvp-loading-wordmark {
+    animation: rsvp-wordmark-pulse 1.5s ease-in-out infinite;
+  }
+
+  /*
+   * Soft brand halo behind the loading mark. Sized in vw with a rem ceiling so a
+   * phone gets a proportionate glow and a desktop never gets a giant one; the
+   * screen itself clips the overflow.
+   */
+  .rsvp-loading-glow {
+    position: absolute;
+    width: min(86vw, 30rem);
+    aspect-ratio: 1 / 1;
+    border-radius: 999px;
+    background: radial-gradient(circle, var(--green-tint) 0%, transparent 66%);
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
   /* Reveal-password control inside a field: quiet until hovered or focused. */
   .rsvp-field-action {
     position: absolute;
@@ -214,5 +510,32 @@
   .rsvp-field-action:hover {
     color: var(--ink);
     background: var(--bg);
+  }
+}
+
+/*
+ * Loading-screen wordmark pulse — defined outside @layer so it ships regardless
+ * of layer ordering. The global prefers-reduced-motion rule in tokens.css turns
+ * it off for anyone who asked for less motion.
+ */
+@keyframes rsvp-wordmark-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Preview plate swap — see `.rsvp-preview-plate`. */
+@keyframes rsvp-plate-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }

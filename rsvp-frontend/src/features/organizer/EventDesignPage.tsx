@@ -1,17 +1,21 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Palette, Plus, Trash2 } from 'lucide-react';
-import DOMPurify from 'dompurify';
+import { Check, Palette, Pencil, Sparkles } from 'lucide-react';
+import { BackLink } from '@/components/ui/BackLink';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
-import { Textarea } from '@/components/ui/Textarea';
-import { Select } from '@/components/ui/Select';
-import { ErrorState, Skeleton } from '@/components/ui/States';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
+import { InvitationCanvas } from '@/features/invitation/InvitationCanvas';
+import { EventBanner, bannerFromEvent } from '@/features/invitation/EventBanner';
+import { BannerEditor } from './BannerEditor';
+import { PlusOneCard } from './PlusOneCard';
+import { designFromTemplate } from '@/features/invitation/designFromTemplate';
+import { SAMPLE_EVENT, createDesignFromPreset } from '@/features/invitation/presets';
 import {
   getEvent,
   listOrganizerTemplates,
@@ -22,10 +26,16 @@ import {
 import { toApiError } from '@/api/client';
 import { QUERY_KEYS } from '@/lib/constants';
 import { toast } from '@/stores/toastStore';
-import type { TemplateBlock } from '@/types/models';
 
-const BLOCK_TYPES = ['hero', 'details', 'rsvp', 'gallery', 'footer'] as const;
-
+/**
+ * "Theme & template" for one event.
+ *
+ * Both libraries feed this screen: the theme decides the event's colours, and
+ * the template decides the invitation itself. The preview is rendered by the
+ * same `InvitationCanvas` the guest receives — presets, photos, orientation and
+ * typography included — so what the organizer approves here is what guests see.
+ * Editing happens in the design editor, which saves back onto this event.
+ */
 export function EventDesignPage() {
   const { id } = useParams<{ id: string }>();
   const eventId = id ?? '';
@@ -34,9 +44,6 @@ export function EventDesignPage() {
   const [customName, setCustomName] = useState('');
   const [primary, setPrimary] = useState('#0E7B54');
   const [accent, setAccent] = useState('#6FD6AE');
-
-  const [templateName, setTemplateName] = useState('');
-  const [blocks, setBlocks] = useState<TemplateBlock[]>([{ type: 'hero', title: 'You are invited' }]);
 
   const eventQuery = useQuery({
     queryKey: QUERY_KEYS.organizerEvent(eventId),
@@ -55,7 +62,7 @@ export function EventDesignPage() {
   });
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['organizer', 'event', eventId] });
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organizerEvent(eventId) });
     void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organizerThemes });
     void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organizerTemplates });
   };
@@ -94,22 +101,6 @@ export function EventDesignPage() {
     onError: (error) => toast.error(toApiError(error).message),
   });
 
-  const createTemplateMutation = useMutation({
-    mutationFn: () =>
-      saveOrganizerTemplate({
-        name: templateName,
-        blocks,
-        event_id: Number(eventId),
-        theme_id: eventQuery.data?.theme_id ?? null,
-      }),
-    onSuccess: () => {
-      toast.success('Template saved and applied.');
-      setTemplateName('');
-      void invalidate();
-    },
-    onError: (error) => toast.error(toApiError(error).message),
-  });
-
   if (eventQuery.isLoading) {
     return (
       <div className="space-y-4">
@@ -124,277 +115,303 @@ export function EventDesignPage() {
   }
 
   const event = eventQuery.data;
-
-  function updateBlock(index: number, patch: Partial<TemplateBlock>) {
-    setBlocks((current) => current.map((block, i) => (i === index ? { ...block, ...patch } : block)));
-  }
+  // Saved rows only; the ready-made designs live in the library gallery.
+  const myTemplates = (templatesQuery.data ?? []).filter((template) => template.scope !== 'global');
+  // The applied design, or the default preset while the event has no design yet.
+  const currentDesign = event.template
+    ? designFromTemplate(event.template)
+    : createDesignFromPreset('garden', event);
+  const themeName = event.theme?.name ?? 'No theme applied';
+  const designHref = `/organizer/events/${eventId}/invitation`;
 
   return (
     <>
       <PageHeader
         title="Theme & template"
-        description="Pick a preset, fine-tune the colours, or lay out the invitation blocks."
-        breadcrumb={<Link to={`/organizer/events/${eventId}`}>← Back to event</Link>}
+        description="The invitation guests receive, and the theme that brands it. Both come straight from your libraries."
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        actions={
+          <LinkButton to={designHref} icon={<Pencil size={16} aria-hidden="true" />}>
+            Edit design
+          </LinkButton>
+        }
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* O4 — theme selector */}
+      <div className="space-y-4">
+        {/* ── What guests get right now ─────────────────────────────── */}
         <Card>
           <CardHeader
-            title="Theme presets (O4)"
-            description="Global presets plus your own saved themes."
+            title="Current invitation"
+            description="Rendered by the same canvas guests see — portrait or landscape, photo and all."
+            actions={
+              <Badge tone={event.template ? 'success' : 'neutral'}>
+                {event.template?.name ?? 'Default design'}
+              </Badge>
+            }
           />
-          {themesQuery.isLoading ? (
-            <Skeleton className="h-32" />
-          ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {themesQuery.data?.map((theme) => {
-                const applied = event.theme_id === theme.id;
-                return (
-                  <li key={theme.id}>
-                    <button
-                      type="button"
-                      onClick={() => applyThemeMutation.mutate(theme.id)}
-                      disabled={applyThemeMutation.isPending}
-                      className="w-full rounded-[var(--radius-sm)] border border-line p-3 text-left hover:border-primary-strong hover:bg-surface disabled:opacity-60"
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold">{theme.name}</span>
+
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)] lg:items-start">
+            <div
+              className={`mx-auto w-full space-y-3 ${
+                currentDesign.orientation === 'landscape' ? 'max-w-[620px]' : 'max-w-[360px]'
+              }`}
+            >
+              <EventBanner banner={bannerFromEvent(event)} />
+              <InvitationCanvas design={currentDesign} event={event} />
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <p className="rsvp-label">Theme</p>
+                <p className="mt-1 text-sm font-semibold">{themeName}</p>
+                <span className="mt-2 flex items-center gap-1.5">
+                  {[
+                    event.theme?.colors?.primary,
+                    event.theme?.colors?.accent,
+                    event.theme?.colors?.bg,
+                    event.theme?.colors?.ink,
+                  ]
+                    .filter(Boolean)
+                    .map((color, index) => (
+                      <span
+                        key={index}
+                        aria-hidden="true"
+                        className="h-6 w-6 rounded-full border border-line"
+                        style={{ background: color as string }}
+                      />
+                    ))}
+                </span>
+              </div>
+
+              <p className="rsvp-hint">
+                Pick a theme or template below, then open the design editor to change the artwork,
+                photo and wording. Saving there applies it to this event straight away.
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                <LinkButton to={designHref} size="sm" icon={<Pencil size={14} aria-hidden="true" />}>
+                  Edit design
+                </LinkButton>
+                <LinkButton to="/organizer/templates" size="sm" variant="secondary">
+                  Templates library
+                </LinkButton>
+                <LinkButton to="/organizer/themes" size="sm" variant="secondary">
+                  Themes library
+                </LinkButton>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* ── Banner customisation ─────────────────────────────────── */}
+        <BannerEditor key={`banner-${event.id}-${event.banner_path ?? 'none'}`} event={event} onSaved={invalidate} />
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* ── Theme library ───────────────────────────────────────── */}
+          <Card>
+            <CardHeader
+              title="Theme"
+              description="Global presets plus the themes you saved. Applying one restyles the event."
+            />
+
+            {themesQuery.isLoading ? (
+              <Skeleton className="h-32" />
+            ) : themesQuery.isError ? (
+              <ErrorState onRetry={() => void themesQuery.refetch()} />
+            ) : !themesQuery.data?.length ? (
+              <EmptyState
+                title="No themes yet"
+                description="Create one below, or manage the library."
+                icon={<Palette size={22} aria-hidden="true" />}
+              />
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {themesQuery.data.map((theme) => {
+                  const applied = event.theme_id === theme.id;
+                  return (
+                    <li key={theme.id}>
+                      <button
+                        type="button"
+                        onClick={() => applyThemeMutation.mutate(theme.id)}
+                        disabled={applyThemeMutation.isPending}
+                        aria-pressed={applied}
+                        className={`w-full rounded-[var(--radius-sm)] border p-3 text-left transition hover:bg-surface disabled:opacity-60 ${
+                          applied ? 'border-primary-strong bg-surface' : 'border-line'
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold">{theme.name}</span>
+                          {applied ? (
+                            <Badge tone="success" icon={<Check size={11} aria-hidden="true" />}>
+                              Applied
+                            </Badge>
+                          ) : (
+                            theme.scope === 'organizer' && <Badge tone="neutral">Mine</Badge>
+                          )}
+                        </span>
+                        <span className="mt-2 flex items-center gap-1.5">
+                          {[theme.colors?.primary, theme.colors?.accent, theme.colors?.bg, theme.colors?.ink]
+                            .filter(Boolean)
+                            .map((color, index) => (
+                              <span
+                                key={index}
+                                aria-hidden="true"
+                                className="h-5 w-5 rounded-full border border-line"
+                                style={{ background: color as string }}
+                              />
+                            ))}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
+          {/* ── Template library ────────────────────────────────────── */}
+          <Card>
+            <CardHeader
+              title="Template"
+              description="Saved designs from your library. Applying one swaps the invitation."
+              actions={
+                <LinkButton to="/organizer/templates" size="sm" variant="secondary">
+                  Manage
+                </LinkButton>
+              }
+            />
+
+            {templatesQuery.isLoading ? (
+              <Skeleton className="h-32" />
+            ) : templatesQuery.isError ? (
+              <ErrorState onRetry={() => void templatesQuery.refetch()} />
+            ) : myTemplates.length === 0 ? (
+              <EmptyState
+                title="No saved templates yet"
+                description="Design one in the templates library, then apply it here."
+                icon={<Sparkles size={22} aria-hidden="true" />}
+                action={
+                  <LinkButton to="/organizer/templates" size="sm">
+                    Open templates
+                  </LinkButton>
+                }
+              />
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {myTemplates.map((template) => {
+                  const applied = event.template_id === template.id;
+                  return (
+                    <li key={template.id} className="rounded-[var(--radius-sm)] border border-line p-2">
+                      <div aria-hidden="true" className="w-full overflow-hidden rounded-[8px]">
+                        <InvitationCanvas design={designFromTemplate(template)} event={SAMPLE_EVENT} />
+                      </div>
+
+                      <p className="mt-2 truncate text-sm font-semibold" title={template.name}>
+                        {template.name}
+                      </p>
+
+                      <div className="mt-2 flex items-center gap-1.5">
                         {applied ? (
                           <Badge tone="success" icon={<Check size={11} aria-hidden="true" />}>
                             Applied
                           </Badge>
                         ) : (
-                          theme.scope === 'organizer' && <Badge tone="neutral">Mine</Badge>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="flex-1"
+                            loading={applyTemplateMutation.isPending}
+                            onClick={() => applyTemplateMutation.mutate(template.id)}
+                          >
+                            Apply
+                          </Button>
                         )}
-                      </span>
-                      <span className="mt-2 flex items-center gap-1.5">
-                        {[theme.colors?.primary, theme.colors?.accent, theme.colors?.bg, theme.colors?.ink]
-                          .filter(Boolean)
-                          .map((color, index) => (
-                            <span
-                              key={index}
-                              aria-hidden="true"
-                              className="h-5 w-5 rounded-full border border-line"
-                              style={{ background: color as string }}
-                            />
-                          ))}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-
-        {/* O5 — theme customizer */}
-        <Card>
-          <CardHeader title="Customise colours (O5)" description="Saved as an organizer-scoped theme." />
-          <div className="space-y-4">
-            <Field label="Theme name" required>
-              {(ids) => (
-                <Input
-                  {...ids}
-                  value={customName}
-                  placeholder="My autumn theme"
-                  onChange={(inputEvent) => setCustomName(inputEvent.target.value)}
-                />
-              )}
-            </Field>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Primary">
-                {(ids) => (
-                  <input
-                    {...ids}
-                    type="color"
-                    value={primary}
-                    onChange={(inputEvent) => setPrimary(inputEvent.target.value)}
-                    className="rsvp-input h-11 p-1"
-                  />
-                )}
-              </Field>
-              <Field label="Accent">
-                {(ids) => (
-                  <input
-                    {...ids}
-                    type="color"
-                    value={accent}
-                    onChange={(inputEvent) => setAccent(inputEvent.target.value)}
-                    className="rsvp-input h-11 p-1"
-                  />
-                )}
-              </Field>
-            </div>
-
-            <div className="rounded-[var(--radius-sm)] border border-line p-4" style={{ background: '#F6F5EF' }}>
-              <p className="text-xs tracking-widest text-[#5B6159] uppercase">Preview</p>
-              <p className="font-display text-lg font-bold text-[#191E1A]">{event.title}</p>
-              <span
-                className="mt-2 inline-block rounded-[var(--radius-sm)] px-3 py-1.5 text-sm font-semibold text-white"
-                style={{ background: primary }}
-              >
-                RSVP now
-              </span>
-            </div>
-
-            <Button
-              onClick={() => createThemeMutation.mutate()}
-              loading={createThemeMutation.isPending}
-              disabled={customName.trim().length < 2}
-              icon={<Palette size={16} aria-hidden="true" />}
-            >
-              Save & apply custom theme
-            </Button>
-          </div>
-        </Card>
-
-        {/* O6 — template editor */}
-        <Card className="lg:col-span-2">
-          <CardHeader
-            title="Invitation template (O6)"
-            description="Blocks are stored as data and rendered safely — free text is sanitised before display."
-          />
-
-          {templatesQuery.data && templatesQuery.data.length > 0 && (
-            <div className="mb-4">
-              <p className="rsvp-label">Apply an existing template</p>
-              <ul className="flex flex-wrap gap-2">
-                {templatesQuery.data.map((template) => (
-                  <li key={template.id}>
-                    <Button
-                      size="sm"
-                      variant={event.template_id === template.id ? 'primary' : 'secondary'}
-                      onClick={() => applyTemplateMutation.mutate(template.id)}
-                    >
-                      {template.name}
-                    </Button>
-                  </li>
-                ))}
+                        <LinkButton
+                          to={`/organizer/templates/${template.id}`}
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Edit ${template.name}`}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                        </LinkButton>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
-            </div>
-          )}
+            )}
+          </Card>
+        </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div>
-              <Field label="Template name" required>
+        {/* ── Plus-one companion policy ──────────────────────────────── */}
+        <PlusOneCard event={event} onSaved={invalidate} />
+
+        {/* ── Custom theme ──────────────────────────────────────────── */}
+        <Card>
+          <CardHeader
+            title="Create a theme"
+            description="Saved as an organizer-scoped theme and applied to this event."
+          />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+            <div className="space-y-4">
+              <Field label="Theme name" required>
                 {(ids) => (
                   <Input
                     {...ids}
-                    value={templateName}
-                    placeholder="Elegant green"
-                    onChange={(inputEvent) => setTemplateName(inputEvent.target.value)}
+                    value={customName}
+                    placeholder="My autumn theme"
+                    onChange={(inputEvent) => setCustomName(inputEvent.target.value)}
                   />
                 )}
               </Field>
 
-              <div className="mt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="rsvp-label mb-0">Blocks</span>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setBlocks([...blocks, { type: 'details', title: '' }])}
-                    icon={<Plus size={14} aria-hidden="true" />}
-                  >
-                    Add block
-                  </Button>
-                </div>
-
-                <ul className="space-y-3">
-                  {blocks.map((block, index) => (
-                    <li key={index} className="rounded-[var(--radius-sm)] border border-line p-3">
-                      <div className="flex items-center gap-2">
-                        <Select
-                          value={block.type}
-                          aria-label={`Block ${index + 1} type`}
-                          className="max-w-[9rem]"
-                          onChange={(inputEvent) => updateBlock(index, { type: inputEvent.target.value })}
-                        >
-                          {BLOCK_TYPES.map((type) => (
-                            <option key={type} value={type}>
-                              {type}
-                            </option>
-                          ))}
-                        </Select>
-                        <button
-                          type="button"
-                          onClick={() => setBlocks(blocks.filter((_, i) => i !== index))}
-                          aria-label={`Remove block ${index + 1}`}
-                          className="ml-auto rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-danger-bg hover:text-danger"
-                        >
-                          <Trash2 size={15} aria-hidden="true" />
-                        </button>
-                      </div>
-                      <Input
-                        className="mt-2"
-                        value={block.title ?? ''}
-                        placeholder="Title"
-                        aria-label={`Block ${index + 1} title`}
-                        onChange={(inputEvent) => updateBlock(index, { title: inputEvent.target.value })}
-                      />
-                      <Textarea
-                        className="mt-2"
-                        rows={2}
-                        value={block.body ?? ''}
-                        placeholder="Body (optional)"
-                        aria-label={`Block ${index + 1} body`}
-                        onChange={(inputEvent) => updateBlock(index, { body: inputEvent.target.value })}
-                      />
-                    </li>
-                  ))}
-                </ul>
-
-                <Button
-                  className="mt-3"
-                  onClick={() => createTemplateMutation.mutate()}
-                  loading={createTemplateMutation.isPending}
-                  disabled={templateName.trim().length < 2}
-                >
-                  Save & apply template
-                </Button>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Primary">
+                  {(ids) => (
+                    <input
+                      {...ids}
+                      type="color"
+                      value={primary}
+                      onChange={(inputEvent) => setPrimary(inputEvent.target.value)}
+                      className="rsvp-input h-11 p-1"
+                    />
+                  )}
+                </Field>
+                <Field label="Accent">
+                  {(ids) => (
+                    <input
+                      {...ids}
+                      type="color"
+                      value={accent}
+                      onChange={(inputEvent) => setAccent(inputEvent.target.value)}
+                      className="rsvp-input h-11 p-1"
+                    />
+                  )}
+                </Field>
               </div>
+
+              <Button
+                onClick={() => createThemeMutation.mutate()}
+                loading={createThemeMutation.isPending}
+                disabled={customName.trim().length < 2}
+                icon={<Palette size={16} aria-hidden="true" />}
+              >
+                Save &amp; apply custom theme
+              </Button>
             </div>
 
-            {/* Live, sanitised preview */}
-            <div>
-              <p className="rsvp-label">Live preview</p>
-              <div
-                className="rounded-[var(--radius-lg)] border border-line p-5"
-                style={{ background: event.theme?.colors?.bg ?? '#F6F5EF' }}
-              >
-                {blocks.map((block, index) => (
-                  <div key={index} className="mb-4 last:mb-0">
-                    {block.title && (
-                      <h3
-                        className="font-display text-lg font-bold"
-                        style={{ color: event.theme?.colors?.ink ?? '#191E1A' }}
-                        // Free text is sanitised before it reaches the DOM.
-                        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(block.title) }}
-                      />
-                    )}
-                    {block.subtitle && (
-                      <p
-                        className="text-sm"
-                        style={{ color: '#5B6159' }}
-                        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(block.subtitle) }}
-                      />
-                    )}
-                    {block.body && (
-                      <p
-                        className="mt-1 text-sm"
-                        style={{ color: '#5B6159' }}
-                        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(block.body) }}
-                      />
-                    )}
-                    <span className="rsvp-hint mt-1 block text-xs tracking-widest uppercase">
-                      {block.type}
-                    </span>
-                  </div>
-                ))}
-                {blocks.length === 0 && <p className="rsvp-hint">Add a block to see the preview.</p>}
-              </div>
+            {/* Theme colours brand the event's pages; the invitation keeps its
+                own palette, so preview the pair here rather than the canvas. */}
+            <div className="rounded-[var(--radius-sm)] border border-line p-4">
+              <p className="text-sm font-semibold">{customName.trim() || 'Your theme'}</p>
+              <span className="mt-3 flex h-16 overflow-hidden rounded-[8px] border border-line">
+                <span className="flex-1" style={{ background: primary }} />
+                <span className="flex-1" style={{ background: accent }} />
+              </span>
+              <p className="rsvp-hint mt-3">
+                Primary and accent colours for the event pages. The invitation itself keeps the
+                template&apos;s palette — change that in the design editor.
+              </p>
             </div>
           </div>
         </Card>

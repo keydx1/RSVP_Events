@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader, StatCard } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
+import { CardLink } from '@/components/ui/CardLink';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 import { fetchOrganizerDashboard } from '@/api/organizer';
 import { QUERY_KEYS } from '@/lib/constants';
@@ -77,9 +78,7 @@ export function OrganizerDashboardPage() {
           <CardHeader
             title="Upcoming published events"
             actions={
-              <Link to="/organizer/events" className="rsvp-link text-sm font-semibold">
-                All events
-              </Link>
+              <CardLink to="/organizer/events">All events</CardLink>
             }
           />
           {data.upcoming_events.length === 0 ? (

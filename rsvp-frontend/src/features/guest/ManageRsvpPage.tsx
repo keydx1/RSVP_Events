@@ -101,6 +101,12 @@ export function ManageRsvpPage() {
               <dd className="font-semibold">{rsvp.dietary_restrictions}</dd>
             </div>
           )}
+          {rsvp.decline_reason && (
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-muted">Reason for not attending</dt>
+              <dd className="font-semibold">{rsvp.decline_reason}</dd>
+            </div>
+          )}
         </dl>
 
         <div className="mt-5 flex flex-wrap gap-2">

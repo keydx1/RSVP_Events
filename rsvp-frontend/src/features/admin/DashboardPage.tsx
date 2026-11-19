@@ -7,11 +7,11 @@ import {
   TicketCheck,
   Megaphone,
   Star,
-  ArrowRight,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader, StatCard } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { CardLink } from '@/components/ui/CardLink';
 import { ErrorState, Skeleton } from '@/components/ui/States';
 import { fetchAdminDashboard } from '@/api/admin';
 import { QUERY_KEYS } from '@/lib/constants';
@@ -88,9 +88,7 @@ export function AdminDashboardPage() {
             title="Most active events"
             description="Ranked by number of RSVP responses."
             actions={
-              <Link to="/admin/events" className="rsvp-link text-sm font-semibold">
-                View all <ArrowRight size={13} className="inline" aria-hidden="true" />
-              </Link>
+              <CardLink to="/admin/events">All events</CardLink>
             }
           />
           {topEvents.length === 0 ? (

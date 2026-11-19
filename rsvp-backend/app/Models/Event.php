@@ -17,7 +17,8 @@ class Event extends Model
     protected $fillable = [
         'organizer_id', 'category_id', 'theme_id', 'template_id', 'title', 'slug',
         'description', 'banner_path', 'venue_name', 'venue_address', 'starts_at', 'ends_at',
-        'rsvp_deadline', 'capacity', 'visibility', 'status', 'settings',
+        'rsvp_deadline', 'capacity', 'plus_ones_enabled', 'max_companions', 'banner',
+        'visibility', 'status', 'settings',
     ];
 
     protected function casts(): array
@@ -27,6 +28,9 @@ class Event extends Model
             'ends_at' => 'datetime',
             'rsvp_deadline' => 'datetime',
             'capacity' => 'integer',
+            // Deliberately not cast: null means "legacy, no event policy yet".
+            'max_companions' => 'integer',
+            'banner' => 'array',
             'settings' => 'array',
             'status' => EventStatus::class,
         ];
@@ -57,9 +61,54 @@ class Event extends Model
         return $this->hasMany(Guest::class);
     }
 
+    public function seatingTables(): HasMany
+    {
+        return $this->hasMany(SeatingTable::class);
+    }
+
+    public function seatingAssignments(): HasMany
+    {
+        return $this->hasMany(SeatingAssignment::class);
+    }
+
     public function rsvps(): HasMany
     {
         return $this->hasMany(Rsvp::class);
+    }
+
+    public function rsvpCompanions(): HasMany
+    {
+        return $this->hasMany(RsvpCompanion::class);
+    }
+
+    /**
+     * How many companions one invitation may register.
+     *
+     * The event sets the policy; a guest-level `plus_ones_allowed` can narrow
+     * it for that person (but never widen it beyond the event maximum).
+     */
+    public function companionLimitFor(?Guest $guest = null): int
+    {
+        $guestLimit = max(0, (int) ($guest?->plus_ones_allowed ?? 0));
+
+        // Null: the event never opted into the policy, so keep the original
+        // per-guest allowance instead of silently removing seats.
+        if ($this->plus_ones_enabled === null) {
+            return $guestLimit;
+        }
+
+        if (! $this->plus_ones_enabled) {
+            return 0;
+        }
+
+        $eventMax = max(1, min(20, (int) ($this->max_companions ?: 1)));
+
+        return $guestLimit > 0 ? min($guestLimit, $eventMax) : $eventMax;
+    }
+
+    public function attendanceResponses(): HasMany
+    {
+        return $this->hasMany(AttendanceResponse::class);
     }
 
     public function tickets(): HasMany

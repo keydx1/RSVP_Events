@@ -63,7 +63,9 @@ class GuestRsvpTest extends TestCase
         $url = "/api/invitations/{$guest->invitation_token}/rsvp";
 
         $this->postJson($url, ['status' => 'confirmed', 'guest_count' => 1])->assertOk();
-        $this->postJson($url, ['status' => 'declined'])->assertOk()->assertJsonPath('data.rsvp.status', 'declined');
+        $this->postJson($url, ['status' => 'declined', 'decline_reason' => 'Out of town.'])
+            ->assertOk()
+            ->assertJsonPath('data.rsvp.status', 'declined');
 
         $this->assertSame(1, Rsvp::where('guest_id', $guest->id)->count());
         $this->assertDatabaseHas('rsvps', ['guest_id' => $guest->id, 'status' => 'declined']);

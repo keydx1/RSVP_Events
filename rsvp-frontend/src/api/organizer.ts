@@ -3,13 +3,17 @@ import type { ApiEnvelope, ListParams, PaginationMeta } from '@/types/api';
 import type { CheckInResult, RsvpStatus } from '@/types/enums';
 import type {
   Attendance,
+  AttendanceOverview,
   CheckIn,
   Event,
   EventSummary,
   Feedback,
   Guest,
+  InvitationDesign,
   OrganizerDashboard,
   Rsvp,
+  RsvpSummary,
+  SeatingState,
   Template,
   TemplateBlock,
   Theme,
@@ -51,6 +55,8 @@ export interface EventPayload {
   ends_at?: string | null;
   rsvp_deadline?: string | null;
   capacity?: number | null;
+  plus_ones_enabled?: boolean;
+  max_companions?: number;
   visibility?: 'public' | 'private';
   status?: string;
 }
@@ -80,6 +86,55 @@ export async function deleteEvent(id: number | string): Promise<void> {
 export async function publishEvent(id: number | string): Promise<Event> {
   await ensureCsrf();
   const { data } = await api.post<ApiEnvelope<Event>>(`/api/organizer/events/${id}/publish`);
+  return data.data;
+}
+
+export interface BannerPayload {
+  image?: File | null;
+  remove_image?: boolean;
+  title?: string;
+  subtitle?: string;
+  font?: string;
+  align?: 'left' | 'center' | 'right';
+  colors?: Record<string, string>;
+  focus_x?: number;
+  focus_y?: number;
+  zoom?: number;
+  height?: number;
+  overlay?: number;
+  show_overlay?: boolean;
+}
+
+/** Uploads/replaces the banner image and saves its copy + styling in one write. */
+export async function saveEventBanner(
+  id: number | string,
+  payload: BannerPayload,
+): Promise<Event> {
+  await ensureCsrf();
+  const body = new FormData();
+
+  if (payload.image) body.append('image', payload.image);
+  if (payload.remove_image) body.append('remove_image', '1');
+  if (payload.title !== undefined) body.append('title', payload.title);
+  if (payload.subtitle !== undefined) body.append('subtitle', payload.subtitle);
+  if (payload.font !== undefined) body.append('font', payload.font);
+  if (payload.align !== undefined) body.append('align', payload.align);
+  if (payload.focus_x !== undefined) body.append('focus_x', String(payload.focus_x));
+  if (payload.focus_y !== undefined) body.append('focus_y', String(payload.focus_y));
+  if (payload.zoom !== undefined) body.append('zoom', String(payload.zoom));
+  if (payload.height !== undefined) body.append('height', String(payload.height));
+  if (payload.overlay !== undefined) body.append('overlay', String(payload.overlay));
+  if (payload.show_overlay !== undefined) body.append('show_overlay', payload.show_overlay ? '1' : '0');
+
+  for (const [key, value] of Object.entries(payload.colors ?? {})) {
+    body.append(`colors[${key}]`, value);
+  }
+
+  const { data } = await api.post<ApiEnvelope<Event>>(
+    `/api/organizer/events/${id}/banner`,
+    body,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
   return data.data;
 }
 
@@ -113,15 +168,54 @@ export async function listOrganizerTemplates(): Promise<Template[]> {
   return data.data ?? [];
 }
 
-export async function saveOrganizerTemplate(payload: {
+export interface OrganizerTemplatePayload {
   name?: string;
   template_id?: number;
   event_id?: number;
   theme_id?: number | null;
   blocks?: TemplateBlock[];
-}): Promise<Template> {
+  design?: InvitationDesign | null;
+}
+
+export async function saveOrganizerTemplate(payload: OrganizerTemplatePayload): Promise<Template> {
   await ensureCsrf();
   const { data } = await api.post<ApiEnvelope<Template>>('/api/organizer/templates', payload);
+  return data.data;
+}
+
+/** Saves edits back onto one of the organizer's own templates. */
+export async function updateOrganizerTemplate(
+  id: number,
+  payload: Omit<OrganizerTemplatePayload, 'template_id' | 'event_id'>,
+): Promise<Template> {
+  await ensureCsrf();
+  const { data } = await api.put<ApiEnvelope<Template>>(`/api/organizer/templates/${id}`, payload);
+  return data.data;
+}
+
+export async function deleteOrganizerTemplate(id: number): Promise<void> {
+  await ensureCsrf();
+  await api.delete(`/api/organizer/templates/${id}`);
+}
+
+export interface TemplatePhotoUpload {
+  path: string;
+  url: string;
+  width: number | null;
+  height: number | null;
+}
+
+/** Uploads one invitation photo and returns the path the design should keep. */
+export async function uploadTemplatePhoto(file: File): Promise<TemplatePhotoUpload> {
+  await ensureCsrf();
+  const body = new FormData();
+  body.append('photo', file);
+
+  const { data } = await api.post<ApiEnvelope<TemplatePhotoUpload>>(
+    '/api/organizer/templates/photo',
+    body,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
   return data.data;
 }
 
@@ -164,10 +258,140 @@ export async function deleteGuest(eventId: number | string, guestId: number): Pr
   await api.delete(`/api/organizer/events/${eventId}/guests/${guestId}`);
 }
 
+export interface CompanionPayload {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  dietary_restrictions?: string | null;
+}
+
+/** Add a named plus-one to a guest's party (organizer side). */
+export async function addGuestCompanion(
+  eventId: number | string,
+  guestId: number,
+  payload: CompanionPayload,
+): Promise<Guest> {
+  await ensureCsrf();
+  const { data } = await api.post<ApiEnvelope<Guest>>(
+    `/api/organizer/events/${eventId}/guests/${guestId}/companions`,
+    payload,
+  );
+  return data.data;
+}
+
+export async function updateGuestCompanion(
+  eventId: number | string,
+  companionId: number,
+  payload: Partial<CompanionPayload>,
+): Promise<Guest> {
+  await ensureCsrf();
+  const { data } = await api.put<ApiEnvelope<Guest>>(
+    `/api/organizer/events/${eventId}/companions/${companionId}`,
+    payload,
+  );
+  return data.data;
+}
+
+export async function deleteGuestCompanion(
+  eventId: number | string,
+  companionId: number,
+): Promise<void> {
+  await ensureCsrf();
+  await api.delete(`/api/organizer/events/${eventId}/companions/${companionId}`);
+}
+
 /** O7 export — triggers a browser download of the CSV. */
 export function guestExportUrl(eventId: number | string): string {
   const base = import.meta.env.VITE_API_URL ?? '';
   return `${base}/api/organizer/events/${eventId}/guests/export`;
+}
+
+/* ── Seating arrangements ─────────────────────────────────────────── */
+
+export async function fetchSeating(eventId: number | string): Promise<SeatingState> {
+  const { data } = await api.get<ApiEnvelope<SeatingState>>(`/api/organizer/events/${eventId}/seating`);
+  return data.data;
+}
+
+export interface SeatingTablePayload {
+  name: string;
+  capacity: number;
+  notes?: string | null;
+  shape?: 'round' | 'rectangular' | 'individual';
+}
+
+/** Every mutation responds with the full seating state so one update redraws the screen. */
+export async function createSeatingTable(
+  eventId: number | string,
+  payload: SeatingTablePayload,
+): Promise<SeatingState> {
+  await ensureCsrf();
+  const { data } = await api.post<ApiEnvelope<SeatingState>>(
+    `/api/organizer/events/${eventId}/seating/tables`,
+    payload,
+  );
+  return data.data;
+}
+
+export async function updateSeatingTable(
+  eventId: number | string,
+  tableId: number,
+  payload: Partial<SeatingTablePayload>,
+): Promise<SeatingState> {
+  await ensureCsrf();
+  const { data } = await api.put<ApiEnvelope<SeatingState>>(
+    `/api/organizer/events/${eventId}/seating/tables/${tableId}`,
+    payload,
+  );
+  return data.data;
+}
+
+export async function deleteSeatingTable(
+  eventId: number | string,
+  tableId: number,
+): Promise<SeatingState> {
+  await ensureCsrf();
+  const { data } = await api.delete<ApiEnvelope<SeatingState>>(
+    `/api/organizer/events/${eventId}/seating/tables/${tableId}`,
+  );
+  return data.data;
+}
+
+export async function assignSeat(
+  eventId: number | string,
+  payload: { guest_id: number; seating_table_id: number; seat_number?: number | null },
+): Promise<SeatingState> {
+  await ensureCsrf();
+  const { data } = await api.post<ApiEnvelope<SeatingState>>(
+    `/api/organizer/events/${eventId}/seating/assignments`,
+    payload,
+  );
+  return data.data;
+}
+
+export async function removeSeat(
+  eventId: number | string,
+  guestId: number,
+): Promise<SeatingState> {
+  await ensureCsrf();
+  const { data } = await api.delete<ApiEnvelope<SeatingState>>(
+    `/api/organizer/events/${eventId}/seating/assignments/${guestId}`,
+  );
+  return data.data;
+}
+
+export async function autoAssignSeating(eventId: number | string): Promise<SeatingState> {
+  await ensureCsrf();
+  const { data } = await api.post<ApiEnvelope<SeatingState>>(
+    `/api/organizer/events/${eventId}/seating/auto-assign`,
+  );
+  return data.data;
+}
+
+/** O7 export — printable seating sheet (CSV). */
+export function seatingExportUrl(eventId: number | string): string {
+  const base = import.meta.env.VITE_API_URL ?? '';
+  return `${base}/api/organizer/events/${eventId}/seating/export`;
 }
 
 /* ── O8 CSV import ────────────────────────────────────────────────── */
@@ -227,6 +451,7 @@ export interface ShareResult {
   event_id: number;
   title: string;
   public_url: string;
+  slug: string;
   rsvp_deadline: string | null;
   guests_total: number;
   guests_invited: number;
@@ -250,12 +475,41 @@ export async function listRsvps(eventId: number | string, params: ListParams = {
 export async function updateRsvp(
   eventId: number | string,
   rsvpId: number,
-  payload: { status?: RsvpStatus; guest_count?: number },
+  payload: { status?: RsvpStatus; guest_count?: number; decline_reason?: string | null },
 ): Promise<Rsvp> {
   await ensureCsrf();
   const { data } = await api.patch<ApiEnvelope<Rsvp>>(
     `/api/organizer/events/${eventId}/rsvps/${rsvpId}`,
     payload,
+  );
+  return data.data;
+}
+
+export async function getRsvpSummary(eventId: number | string): Promise<RsvpSummary> {
+  const { data } = await api.get<ApiEnvelope<RsvpSummary>>(
+    `/api/organizer/events/${eventId}/rsvps/summary`,
+  );
+  return data.data;
+}
+
+/** Guests who have not answered yet — no RSVP row, or one still pending. */
+export async function listNoResponseGuests(
+  eventId: number | string,
+  params: ListParams = {},
+): Promise<Paged<Guest>> {
+  const { data } = await api.get<ApiEnvelope<Guest[]>>(
+    `/api/organizer/events/${eventId}/rsvps/no-response`,
+    { params },
+  );
+  return paged(data);
+}
+
+/** Attendance confirmations submitted through the event's generated links. */
+export async function fetchAttendanceResponses(
+  eventId: number | string,
+): Promise<AttendanceOverview> {
+  const { data } = await api.get<ApiEnvelope<AttendanceOverview>>(
+    `/api/organizer/events/${eventId}/attendance`,
   );
   return data.data;
 }

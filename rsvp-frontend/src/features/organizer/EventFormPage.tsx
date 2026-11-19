@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
+import { BackLink } from '@/components/ui/BackLink';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -174,13 +174,7 @@ export function EventFormPage() {
             : 'The event starts as a draft until you publish it.'
         }
         actions={
-          <button
-            type="button"
-            onClick={() => navigate('/organizer/events')}
-            className="rsvp-link flex items-center gap-1 text-sm font-semibold"
-          >
-            <ChevronLeft size={14} aria-hidden="true" /> Back to my events
-          </button>
+          <BackLink to="/organizer/events">Back to my events</BackLink>
         }
       />
 

@@ -58,6 +58,8 @@ export const PAIRS = [
   ['--danger', '--bg', 'error text'],
   ['--mark-ink', '--mark', 'highlighted text'],
   ['--ann-fg', '--ann-bg1', 'announcement banner text'],
+  ['--auth-panel-ink', '--auth-panel-2', 'auth hero headline'],
+  ['--auth-panel-soft', '--auth-panel-2', 'auth hero secondary text'],
 ];
 
 /**

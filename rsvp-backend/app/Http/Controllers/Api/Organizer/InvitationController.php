@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Services\AuditService;
 use App\Support\ApiResponse;
+use App\Support\FrontendUrl;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -45,7 +46,7 @@ class InvitationController extends Controller
                 'name' => $g->name,
                 'email' => $g->email,
                 'token' => $g->invitation_token,
-                'url' => url("/guest/{$g->invitation_token}/invitation"),
+                'url' => FrontendUrl::invitation($g->invitation_token),
             ])->values()->all(),
         ], "{$guests->count()} invitation(s) queued.");
     }
@@ -56,11 +57,12 @@ class InvitationController extends Controller
      */
     public function share(Request $request, Event $event)
     {
-        $publicUrl = url("/guest/public/{$event->slug}");
+        $publicUrl = FrontendUrl::publicEvent($event->slug);
 
         return ApiResponse::data([
             'event_id' => $event->id,
             'title' => $event->title,
+            'slug' => $event->slug,
             'public_url' => $publicUrl,
             'rsvp_deadline' => $event->rsvp_deadline?->toIso8601String(),
             'guests_total' => Guest::where('event_id', $event->id)->count(),

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
+import { BackLink } from '@/components/ui/BackLink';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -164,9 +164,7 @@ export function AdminUserFormPage() {
             : 'The account is created active and can sign in immediately.'
         }
         actions={
-          <Link to="/admin/users" className="rsvp-link flex items-center gap-1 text-sm font-semibold">
-            <ChevronLeft size={14} aria-hidden="true" /> Back to users
-          </Link>
+          <BackLink to="/admin/users">Back to users</BackLink>
         }
       />
 

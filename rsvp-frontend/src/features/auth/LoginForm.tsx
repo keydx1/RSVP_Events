@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { toApiError } from '@/api/client';
 import { GMAIL_RE, loginSchema, type LoginValues } from '@/lib/validators';
 import { roleHome } from '@/lib/roleHome';
+import { useAuthCopy } from './authCopy';
 
 /**
  * §4.4 — exactly one form: email + password.
@@ -29,6 +30,7 @@ export function LoginForm() {
   const location = useLocation();
   const [formError, setFormError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const copy = useAuthCopy();
 
   const {
     register,
@@ -43,10 +45,8 @@ export function LoginForm() {
   });
 
   const emailValue = watch('email') ?? '';
-  const gmailHint =
-    emailValue.length > 3 && !GMAIL_RE.test(emailValue.trim().toLowerCase())
-      ? 'Please use a @gmail.com address.'
-      : null;
+  const showGmailHint =
+    emailValue.length > 3 && !GMAIL_RE.test(emailValue.trim().toLowerCase());
 
   // 429 → a live countdown instead of a dead form.
   useEffect(() => {
@@ -105,7 +105,12 @@ export function LoginForm() {
         </div>
       )}
 
-      <Field label="Email" error={errors.email?.message} hint={gmailHint} required>
+      <Field
+        label={copy.emailLabel}
+        error={errors.email?.message}
+        hint={showGmailHint ? copy.gmailHint : null}
+        required
+      >
         {(ids) => (
           <div className="relative">
             <Mail
@@ -118,7 +123,7 @@ export function LoginForm() {
               type="email"
               autoComplete="username"
               autoFocus
-              placeholder="you@gmail.com"
+              placeholder={copy.emailPlaceholder}
               className="pl-9"
               {...register('email')}
             />
@@ -126,7 +131,7 @@ export function LoginForm() {
         )}
       </Field>
 
-      <Field label="Password" error={errors.password?.message} required>
+      <Field label={copy.passwordLabel} error={errors.password?.message} required>
         {(ids) => (
           <div className="relative">
             <Lock
@@ -147,10 +152,10 @@ export function LoginForm() {
       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <label className="flex cursor-pointer items-center gap-2 text-sm select-none">
           <Checkbox {...register('remember')} />
-          <span>Remember me</span>
+          <span>{copy.rememberMe}</span>
         </label>
         <Link to="/forgot-password" className="rsvp-link text-sm">
-          Forgot password?
+          {copy.forgotPassword}
         </Link>
       </div>
 
@@ -160,13 +165,13 @@ export function LoginForm() {
         fullWidth
         loading={isSubmitting}
         disabled={cooldown > 0}
-        className="mt-1"
+        className="mt-1 h-12 text-[15px]"
       >
         {cooldown > 0 ? (
-          `Please wait ${cooldown}s`
+          `${copy.pleaseWait} ${cooldown}s`
         ) : (
           <>
-            Sign in
+            {copy.signInButton}
             <ArrowRight size={17} aria-hidden="true" />
           </>
         )}

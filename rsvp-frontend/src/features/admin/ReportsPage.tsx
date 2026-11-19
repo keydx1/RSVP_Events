@@ -52,6 +52,62 @@ function monthLabel(key: string, style: 'short' | 'long' = 'short'): string {
   );
 }
 
+const CATEGORY_LINE_LENGTH = 14;
+
+function clipLine(line: string): string {
+  return line.length > CATEGORY_LINE_LENGTH
+    ? `${line.slice(0, CATEGORY_LINE_LENGTH - 1).trimEnd()}…`
+    : line;
+}
+
+/** Long category names would collide on a vertical axis, so ticks wrap to two lines. */
+function wrapCategory(label: string): string[] {
+  const words = label.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (!current || candidate.length <= CATEGORY_LINE_LENGTH) {
+      current = candidate;
+      continue;
+    }
+    lines.push(current);
+    current = word;
+  }
+  if (current) lines.push(current);
+
+  if (lines.length === 0) return ['Uncategorized'];
+  if (lines.length <= 2) return lines.map(clipLine);
+
+  return [clipLine(lines[0]), clipLine(`${lines.slice(1).join(' ')}…`)];
+}
+
+function CategoryTick({
+  x,
+  y,
+  payload,
+}: {
+  x?: number | string;
+  y?: number | string;
+  payload?: { value?: string };
+}) {
+  const label = String(payload?.value ?? '');
+
+  return (
+    <g transform={`translate(${x ?? 0},${y ?? 0})`}>
+      <title>{label}</title>
+      <text textAnchor="middle" fill="var(--muted)" fontSize={11}>
+        {wrapCategory(label).map((line, index) => (
+          <tspan key={index} x={0} dy={index === 0 ? 14 : 13}>
+            {line}
+          </tspan>
+        ))}
+      </text>
+    </g>
+  );
+}
+
 type TooltipItem = {
   name?: string;
   value?: number | string;
@@ -251,35 +307,34 @@ export function AdminReportsPage() {
               description="Once events exist, their categories are broken down here."
             />
           ) : (
-            <div style={{ height: Math.max(208, categoryData.length * 38 + 24) }}>
+            <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={categoryData}
-                  layout="vertical"
-                  margin={{ top: 0, right: 40, bottom: 0, left: 0 }}
-                  barCategoryGap="26%"
+                  margin={{ top: 22, right: 8, bottom: 0, left: -18 }}
+                  barCategoryGap="24%"
                 >
-                  <CartesianGrid horizontal={false} stroke="var(--line)" strokeDasharray="3 3" />
+                  <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 3" />
                   <XAxis
-                    type="number"
+                    dataKey="category"
+                    tick={<CategoryTick />}
+                    tickLine={false}
+                    axisLine={{ stroke: 'var(--line)' }}
+                    interval={0}
+                    height={48}
+                  />
+                  <YAxis
                     allowDecimals={false}
                     tick={AXIS_TICK}
                     tickLine={false}
-                    axisLine={{ stroke: 'var(--line)' }}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="category"
-                    width={124}
-                    tick={{ fontSize: 12, fill: 'var(--ink)' }}
-                    tickLine={false}
                     axisLine={false}
+                    width={40}
                   />
                   <Tooltip
                     cursor={{ fill: 'var(--bg)', opacity: 0.7 }}
                     content={<ChartTooltip unit="events" shareOf={categoryTotal} />}
                   />
-                  <Bar dataKey="count" name="Events" radius={[0, 8, 8, 0]} maxBarSize={22}>
+                  <Bar dataKey="count" name="Events" radius={[8, 8, 0, 0]} maxBarSize={64}>
                     {categoryData.map((entry, index) => (
                       <Cell
                         key={entry.category}
@@ -288,8 +343,8 @@ export function AdminReportsPage() {
                     ))}
                     <LabelList
                       dataKey="count"
-                      position="right"
-                      offset={8}
+                      position="top"
+                      offset={6}
                       fill="var(--muted)"
                       fontSize={12}
                       fontWeight={600}

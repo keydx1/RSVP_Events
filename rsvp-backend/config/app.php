@@ -56,6 +56,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Frontend URL
+    |--------------------------------------------------------------------------
+    |
+    | Guest-facing links (invitation pages, the public event page) live in the
+    | SPA, not next to the API routes. Locally that is the Vite dev server.
+    |
+    */
+
+    'frontend_url' => env('FRONTEND_URL')
+        ?: (env('APP_ENV', 'production') === 'local'
+            ? 'http://localhost:5173'
+            : env('APP_URL', 'http://localhost')),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

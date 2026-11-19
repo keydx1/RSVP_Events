@@ -17,8 +17,10 @@ class RsvpResource extends JsonResource
             'guest_count' => $this->guest_count,
             'dietary_restrictions' => $this->dietary_restrictions,
             'message' => $this->message,
+            'decline_reason' => $this->decline_reason,
             'responded_at' => $this->responded_at?->toIso8601String(),
             'guest' => new GuestResource($this->whenLoaded('guest')),
+            'companions' => RsvpCompanionResource::collection($this->whenLoaded('companions')),
             'ticket' => new TicketResource($this->whenLoaded('ticket')),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

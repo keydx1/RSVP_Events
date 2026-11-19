@@ -21,6 +21,13 @@
   --content-narrow: 772px;
   --focus-ring: 0 0 0 3px rgba(14, 123, 84, 0.4);
 
+  /*
+   * Native form controls — the date/time picker glyph, its popup calendar and
+   * select drop-downs — follow this, not our CSS. Without it the calendar icon
+   * stays near-black in dark mode and disappears against the field.
+   */
+  color-scheme: light;
+
   /* ── LIGHT (default: no data-theme attribute) ─────────────────── */
   --bg: #f6f5ef;
   --bg-alt: #fcfbf7;
@@ -63,14 +70,39 @@
   --ann-accent: #6fd6ae;
   --ann-fg: #f1f0e8;
 
-  /* auth screen brand panel — always a dark surface, re-tinted per theme */
+  /*
+   * Auth screen brand panel — always a dark surface, re-tinted per theme.
+   * Hero copy never uses opacity: the two text tokens are solid hex colours so
+   * they can be measured against the panel (§3.2) and stay legible on top of
+   * the glow, not just on the flat gradient.
+   */
   --auth-panel-1: #0b2f24;
-  --auth-panel-2: #17523c;
+  --auth-panel-2: #14503a;
   --auth-panel-ink: #f2f5ef;
-  --auth-glow: rgba(111, 214, 174, 0.4);
+  /* 7.52:1 on --auth-panel-2, 8.3:1 over the lit corner. */
+  --auth-panel-soft: #dbeade;
+  --auth-glow: rgba(63, 189, 142, 0.26);
+  /* Darkening scrim on the copy side of the panel: keeps the glow decorative
+     instead of washing out the logo and eyebrow. */
+  --auth-scrim: rgba(6, 20, 14, 0.42);
+  /* Soft wash behind the phone/tablet layout. */
+  --auth-page-glow: rgba(14, 123, 84, 0.14);
+  --auth-page-glow-2: rgba(59, 125, 216, 0.09);
+
+  /*
+   * System logo. Kept identical in both themes on purpose: a mark that
+   * changes colour stops working as a mark. Components read these tokens so
+   * the artwork still never hardcodes a hex value.
+   */
+  --brand-mark-1: #34c191;
+  --brand-mark-2: #0a6a4a;
+  --brand-mark-paper: #fbfdf8;
+  --brand-mark-badge: #086549;
+  --brand-mark-dot: #2f9d76;
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #131511;
   --bg-alt: #191e1a;
   --ink: #e9eae2;
@@ -106,10 +138,21 @@
   --ann-bg2: #27563f;
   --ann-accent: #6fd6ae;
   --ann-fg: #f1f0e8;
-  --auth-panel-1: #08150f;
+  --auth-panel-1: #070f0b;
   --auth-panel-2: #123227;
   --auth-panel-ink: #eaf3ec;
-  --auth-glow: rgba(63, 189, 142, 0.3);
+  --auth-panel-soft: #cfe3d6;
+  --auth-glow: rgba(63, 189, 142, 0.28);
+  --auth-scrim: rgba(0, 0, 0, 0.32);
+  --auth-page-glow: rgba(63, 189, 142, 0.12);
+  --auth-page-glow-2: rgba(107, 165, 240, 0.08);
+
+  /* The logo keeps its identity in dark mode — see the note in :root. */
+  --brand-mark-1: #34c191;
+  --brand-mark-2: #0a6a4a;
+  --brand-mark-paper: #fbfdf8;
+  --brand-mark-badge: #086549;
+  --brand-mark-dot: #2f9d76;
 }
 
 /*

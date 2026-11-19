@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Organizer\AttendanceResponseController;
 use App\Http\Controllers\Api\Organizer\CheckInController;
 use App\Http\Controllers\Api\Organizer\DashboardController;
 use App\Http\Controllers\Api\Organizer\EventController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\Organizer\GuestController;
 use App\Http\Controllers\Api\Organizer\GuestImportController;
 use App\Http\Controllers\Api\Organizer\InvitationController;
 use App\Http\Controllers\Api\Organizer\RsvpTrackingController;
+use App\Http\Controllers\Api\Organizer\SeatingController;
 use App\Http\Controllers\Api\Organizer\TemplateController;
 use App\Http\Controllers\Api\Organizer\ThemeController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +36,10 @@ Route::middleware(['auth:sanctum', 'role:organizer,admin'])->prefix('organizer')
         Route::post('themes', [ThemeController::class, 'store']);
         Route::get('templates', [TemplateController::class, 'index']);
         Route::post('templates', [TemplateController::class, 'store']);
+        // Must stay before any `templates/{...}` route, if one is ever added.
+        Route::post('templates/photo', [TemplateController::class, 'uploadPhoto']);
+        Route::match(['put', 'patch'], 'templates/{template}', [TemplateController::class, 'update']);
+        Route::delete('templates/{template}', [TemplateController::class, 'destroy']);
     });
 
     // Everything below is scoped to one event and ownership-checked.
@@ -46,6 +52,8 @@ Route::middleware(['auth:sanctum', 'role:organizer,admin'])->prefix('organizer')
             Route::delete('events/{event}', [EventController::class, 'destroy']);
             Route::post('events/{event}/publish', [EventController::class, 'publish']);
             Route::post('events/{event}/duplicate', [EventController::class, 'duplicate']);
+            // O4 — banner customisation (image + copy + styling in one write).
+            Route::post('events/{event}/banner', [EventController::class, 'updateBanner']);
         });
 
         // O7, O8
@@ -57,6 +65,22 @@ Route::middleware(['auth:sanctum', 'role:organizer,admin'])->prefix('organizer')
             Route::get('events/{event}/guests/export', [GuestController::class, 'export']);
             Route::post('events/{event}/guests/import', [GuestImportController::class, 'import']);
             Route::get('events/{event}/guests/import/{batch}/status', [GuestImportController::class, 'status']);
+
+            // Plus-one companion management for a guest's party.
+            Route::post('events/{event}/guests/{guest}/companions', [GuestController::class, 'storeCompanion']);
+            Route::match(['put', 'patch'], 'events/{event}/companions/{companion}', [GuestController::class, 'updateCompanion']);
+            Route::delete('events/{event}/companions/{companion}', [GuestController::class, 'destroyCompanion']);
+
+            // Seating arrangements — part of guest management, so it uses the
+            // same permission instead of adding a new one to every role.
+            Route::get('events/{event}/seating', [SeatingController::class, 'index']);
+            Route::post('events/{event}/seating/tables', [SeatingController::class, 'storeTable']);
+            Route::match(['put', 'patch'], 'events/{event}/seating/tables/{seatingTable}', [SeatingController::class, 'updateTable']);
+            Route::delete('events/{event}/seating/tables/{seatingTable}', [SeatingController::class, 'destroyTable']);
+            Route::post('events/{event}/seating/assignments', [SeatingController::class, 'assign']);
+            Route::delete('events/{event}/seating/assignments/{guest}', [SeatingController::class, 'unassign']);
+            Route::post('events/{event}/seating/auto-assign', [SeatingController::class, 'autoAssign']);
+            Route::get('events/{event}/seating/export', [SeatingController::class, 'export']);
         });
 
         // O9
@@ -68,8 +92,14 @@ Route::middleware(['auth:sanctum', 'role:organizer,admin'])->prefix('organizer')
         // O10
         Route::middleware('permission:organizer.rsvps.manage')->group(function () {
             Route::get('events/{event}/rsvps', [RsvpTrackingController::class, 'index']);
+            Route::get('events/{event}/rsvps/summary', [RsvpTrackingController::class, 'summary']);
+            Route::get('events/{event}/rsvps/no-response', [RsvpTrackingController::class, 'noResponse']);
             Route::patch('events/{event}/rsvps/{rsvp}', [RsvpTrackingController::class, 'update']);
             Route::post('events/{event}/rsvps/remind', [RsvpTrackingController::class, 'remind']);
+
+            // Attendance confirmations collected from the shared links. They
+            // sit with RSVP management so no new permission is needed.
+            Route::get('events/{event}/attendance', [AttendanceResponseController::class, 'index']);
         });
 
         // O11

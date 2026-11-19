@@ -11,6 +11,7 @@ import {
   ScanLine,
   ChartColumn,
   Mail,
+  UserCheck,
 } from 'lucide-react';
 import { AppShell, SidebarBrand, SidebarUserFooter } from './AppShell';
 import type { NavItem } from './SidebarNav';
@@ -63,6 +64,12 @@ function eventNav(eventId: string): NavItem[] {
       label: 'RSVP tracking',
       to: `${base}/rsvps`,
       icon: ClipboardList,
+      permission: 'organizer.rsvps.manage',
+    },
+    {
+      label: 'Attendance responses',
+      to: `${base}/attendance`,
+      icon: UserCheck,
       permission: 'organizer.rsvps.manage',
     },
     {

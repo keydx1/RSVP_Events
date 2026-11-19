@@ -13,13 +13,15 @@ class Template extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name', 'slug', 'scope', 'owner_id', 'theme_id', 'blocks', 'thumbnail_path', 'is_active',
+        'name', 'slug', 'scope', 'owner_id', 'theme_id', 'blocks', 'design',
+        'orientation', 'photo_path', 'thumbnail_path', 'is_active',
     ];
 
     protected function casts(): array
     {
         return [
             'blocks' => 'array',
+            'design' => 'array',
             'is_active' => 'boolean',
             'scope' => TemplateScope::class,
         ];

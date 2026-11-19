@@ -1,20 +1,13 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
-import { Spinner } from '@/components/ui/Spinner';
+import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { useAuth } from '@/hooks/useAuth';
 import { roleHome } from '@/lib/roleHome';
 import type { PermissionName, RoleName } from '@/types/enums';
 
 function FullPageLoader({ label }: { label: string }) {
-  return (
-    <div className="grid min-h-screen place-items-center bg-bg">
-      <div className="flex flex-col items-center gap-3">
-        <Spinner size="lg" />
-        <p className="text-sm text-muted">{label}</p>
-      </div>
-    </div>
-  );
+  return <LoadingScreen label={label} />;
 }
 
 /** Requires a session; otherwise bounces to /login remembering where we were. */

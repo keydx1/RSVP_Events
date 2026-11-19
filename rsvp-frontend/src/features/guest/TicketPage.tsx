@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
-import { Download, Printer } from 'lucide-react';
+import { Download, Eye, Printer } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Button, LinkButton } from '@/components/ui/Button';
+import { Button, ExternalLinkButton, LinkButton } from '@/components/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 import { useInvitation } from './useInvitation';
 import { calendarUrl, getTicket, ticketPdfUrl } from '@/api/invitations';
@@ -99,9 +99,22 @@ export function TicketPage() {
         </div>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          <LinkButton to={pdfUrl} variant="secondary" icon={<Download size={16} aria-hidden="true" />}>
+          <ExternalLinkButton
+            href={pdfUrl}
+            download={`ticket-${ticket.ticket_code}.pdf`}
+            variant="secondary"
+            icon={<Download size={16} aria-hidden="true" />}
+          >
             Download PDF
-          </LinkButton>
+          </ExternalLinkButton>
+          <ExternalLinkButton
+            href={pdfUrl}
+            newTab
+            variant="secondary"
+            icon={<Eye size={16} aria-hidden="true" />}
+          >
+            Open PDF
+          </ExternalLinkButton>
           <Button
             variant="secondary"
             onClick={() => window.print()}
@@ -109,16 +122,23 @@ export function TicketPage() {
           >
             Print
           </Button>
-          <LinkButton
-            to={calendarUrl(token)}
+          <ExternalLinkButton
+            href={calendarUrl(token)}
             variant="ghost"
             icon={<Download size={16} aria-hidden="true" />}
           >
             Add to calendar
-          </LinkButton>
+          </ExternalLinkButton>
         </div>
 
         <p className="rsvp-hint mt-3">
+          Your PDF is saved as{' '}
+          <span className="font-semibold text-ink">ticket-{ticket.ticket_code}.pdf</span> in your
+          browser&apos;s Downloads folder. Use <span className="font-semibold text-ink">Open PDF</span> to
+          view it before saving.
+        </p>
+
+        <p className="rsvp-hint mt-2">
           The QR is scanned once. A second scan is recorded as a duplicate and does not count as attendance.
         </p>
       </Card>

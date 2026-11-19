@@ -1,4 +1,4 @@
-export const APP_NAME = 'RSVP';
+export const APP_NAME = 'RSVPEvent';
 
 /** The localStorage key the no-FOUC guard in index.html reads (§3.4). */
 export const THEME_STORAGE_KEY = 'ds-theme';
@@ -29,8 +29,15 @@ export const QUERY_KEYS = {
   organizerEvent: (id: number | string) => ['organizer', 'event', String(id)] as const,
   organizerGuests: (id: number | string, params?: unknown) =>
     ['organizer', 'event', String(id), 'guests', params] as const,
+  organizerSeating: (id: number | string) => ['organizer', 'event', String(id), 'seating'] as const,
   organizerRsvps: (id: number | string, params?: unknown) =>
     ['organizer', 'event', String(id), 'rsvps', params] as const,
+  organizerRsvpSummary: (id: number | string) =>
+    ['organizer', 'event', String(id), 'rsvps', 'summary'] as const,
+  organizerRsvpNoResponse: (id: number | string, params?: unknown) =>
+    ['organizer', 'event', String(id), 'rsvps', 'no-response', params] as const,
+  organizerAttendance: (id: number | string) =>
+    ['organizer', 'event', String(id), 'attendance'] as const,
   organizerReports: (id: number | string) => ['organizer', 'event', String(id), 'reports'] as const,
   organizerFeedback: (id: number | string, params?: unknown) =>
     ['organizer', 'event', String(id), 'feedback', params] as const,

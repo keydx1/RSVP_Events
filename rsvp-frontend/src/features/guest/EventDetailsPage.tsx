@@ -1,7 +1,7 @@
 import { CalendarPlus, Clock, MapPin, Users } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { LinkButton } from '@/components/ui/Button';
+import { ExternalLinkButton } from '@/components/ui/Button';
 import { ErrorState, Skeleton } from '@/components/ui/States';
 import { useInvitation } from './useInvitation';
 import { calendarUrl } from '@/api/invitations';
@@ -83,9 +83,12 @@ export function EventDetailsPage() {
         )}
 
         <div className="mt-5">
-          <LinkButton to={calendarUrl(token)} icon={<CalendarPlus size={16} aria-hidden="true" />}>
+          <ExternalLinkButton
+            href={calendarUrl(token)}
+            icon={<CalendarPlus size={16} aria-hidden="true" />}
+          >
             Add to calendar (.ics)
-          </LinkButton>
+          </ExternalLinkButton>
         </div>
       </Card>
     </div>

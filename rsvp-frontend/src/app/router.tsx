@@ -28,10 +28,13 @@ import { MyEventsPage } from '@/features/organizer/MyEventsPage';
 import { EventFormPage } from '@/features/organizer/EventFormPage';
 import { EventOverviewPage } from '@/features/organizer/EventOverviewPage';
 import { EventDesignPage } from '@/features/organizer/EventDesignPage';
+import { TemplateDesignerPage } from '@/features/organizer/TemplateDesignerPage';
 import { GuestsPage } from '@/features/organizer/GuestsPage';
+import { SeatingPage } from '@/features/organizer/SeatingPage';
 import { GuestImportPage } from '@/features/organizer/GuestImportPage';
 import { InvitationsPage } from '@/features/organizer/InvitationsPage';
 import { RsvpTrackingPage } from '@/features/organizer/RsvpTrackingPage';
+import { AttendanceResponsesPage } from '@/features/organizer/AttendanceResponsesPage';
 import { CheckInPage } from '@/features/organizer/CheckInPage';
 import { EventReportsPage } from '@/features/organizer/EventReportsPage';
 import { OrganizerThemesPage } from '@/features/organizer/ThemesPage';
@@ -45,6 +48,7 @@ import { TicketPage } from '@/features/guest/TicketPage';
 import { EventDetailsPage } from '@/features/guest/EventDetailsPage';
 import { FeedbackPage } from '@/features/guest/FeedbackPage';
 import { MyInvitationsPage } from '@/features/guest/MyInvitationsPage';
+import { PublicEventPage } from '@/features/guest/PublicEventPage';
 
 export const router = createBrowserRouter([
   // ── Public auth routes ───────────────────────────────────────────
@@ -156,10 +160,26 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'events/:id/invitation',
+            element: (
+              <RequirePermission permission="organizer.events.manage">
+                <TemplateDesignerPage />
+              </RequirePermission>
+            ),
+          },
+          {
             path: 'events/:id/guests',
             element: (
               <RequirePermission permission="organizer.guests.manage">
                 <GuestsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'events/:id/seating',
+            element: (
+              <RequirePermission permission="organizer.guests.manage">
+                <SeatingPage />
               </RequirePermission>
             ),
           },
@@ -184,6 +204,14 @@ export const router = createBrowserRouter([
             element: (
               <RequirePermission permission="organizer.rsvps.manage">
                 <RsvpTrackingPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'events/:id/attendance',
+            element: (
+              <RequirePermission permission="organizer.rsvps.manage">
+                <AttendanceResponsesPage />
               </RequirePermission>
             ),
           },
@@ -219,15 +247,44 @@ export const router = createBrowserRouter([
               </RequirePermission>
             ),
           },
+          // One of the five provided designs, edited on its own (no event yet).
+          {
+            path: 'templates/:presetId',
+            element: (
+              <RequirePermission permission="organizer.library.manage">
+                <TemplateDesignerPage />
+              </RequirePermission>
+            ),
+          },
         ],
       },
     ],
   },
 
+  // The organizer's share link is genuinely public: no session required.
+  { path: '/guest/public/:slug', element: <PublicEventPage /> },
+
   // ── GUEST PORTAL (G1–G7) — every feature lives in the sidebar ────
-  // Signed-in only: an anonymous visitor who deep-links to any guest URL
-  // (including a personal /guest/:token invitation link) is sent to /login
-  // first, so nothing in the product is reachable without a session.
+  // A personal invitation link is the credential: the opaque token is enough,
+  // so these routes are public. Guests open the link from their message and
+  // can RSVP without creating an account.
+  {
+    path: '/guest/:token',
+    element: <GuestLayout />,
+    children: [
+      { index: true, element: <Navigate to="invitation" replace /> },
+      { path: 'invitation', element: <InvitationPage /> },
+      { path: 'rsvp', element: <RsvpFormPage /> },
+      { path: 'confirmation', element: <ConfirmationPage /> },
+      { path: 'manage', element: <ManageRsvpPage /> },
+      { path: 'ticket', element: <TicketPage /> },
+      { path: 'details', element: <EventDetailsPage /> },
+      { path: 'feedback', element: <FeedbackPage /> },
+    ],
+  },
+
+  // The guest account list needs a session (it reads the signed-in user's own
+  // invitations); the token pages above do not.
   {
     element: <RequireAuth />,
     children: [
@@ -237,19 +294,6 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/guest/invitations" replace /> },
           { path: 'invitations', element: <MyInvitationsPage /> },
-          {
-            path: ':token',
-            children: [
-              { index: true, element: <Navigate to="invitation" replace /> },
-              { path: 'invitation', element: <InvitationPage /> },
-              { path: 'rsvp', element: <RsvpFormPage /> },
-              { path: 'confirmation', element: <ConfirmationPage /> },
-              { path: 'manage', element: <ManageRsvpPage /> },
-              { path: 'ticket', element: <TicketPage /> },
-              { path: 'details', element: <EventDetailsPage /> },
-              { path: 'feedback', element: <FeedbackPage /> },
-            ],
-          },
         ],
       },
       // Authenticated guests may still land on the list view above; this keeps

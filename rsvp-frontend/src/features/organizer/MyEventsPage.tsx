@@ -174,7 +174,7 @@ export function MyEventsPage() {
                         <button
                           type="button"
                           onClick={() => setPendingDelete(event)}
-                          aria-label={`Delete ${event.title}`}
+                          aria-label="Delete"
                           className="rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-danger-bg hover:text-danger"
                         >
                           <Trash2 size={15} aria-hidden="true" />
@@ -196,8 +196,8 @@ export function MyEventsPage() {
         open={Boolean(pendingDelete)}
         title="Delete this event?"
         message={`"${pendingDelete?.title ?? ''}", its guests, RSVPs and tickets will be removed.`}
-        confirmLabel="Delete event"
-        typedConfirmation={pendingDelete?.title}
+        confirmLabel="Delete"
+        typedConfirmation="Delete"
         loading={deleteMutation.isPending}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}

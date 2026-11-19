@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { BackLink } from '@/components/ui/BackLink';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, CameraOff, CheckCircle2, Keyboard, RotateCcw, TriangleAlert } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -26,6 +27,7 @@ export function CheckInPage() {
 
   const [manualCode, setManualCode] = useState('');
   const [lastResult, setLastResult] = useState<{ tone: ScanTone; message: string } | null>(null);
+  const manualInputRef = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
   const [scannerError, setScannerError] = useState<string | null>(null);
   const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
@@ -70,17 +72,26 @@ export function CheckInPage() {
     onError: (error) => toast.error(toApiError(error).message),
   });
 
-  function submitCode(code: string) {
-    const trimmed = code.trim();
+  function submitCode(raw: string, source: 'camera' | 'manual' = 'manual') {
+    const trimmed = raw.trim();
     if (!trimmed) return;
 
-    // Debounce repeated camera frames of the same code.
-    const now = Date.now();
-    if (lastScanRef.current.code === trimmed && now - lastScanRef.current.at < 4000) return;
-    lastScanRef.current = { code: trimmed, at: now };
+    /*
+     * The camera decodes the same frame many times a second, so re-reads of the
+     * code we just submitted are ignored. A typed code is deliberate — the
+     * organizer may legitimately check the same ticket again — so it always runs.
+     */
+    if (source === 'camera') {
+      const now = Date.now();
+      if (lastScanRef.current.code === trimmed && now - lastScanRef.current.at < 4000) return;
+    }
+    lastScanRef.current = { code: trimmed, at: Date.now() };
 
     setManualCode('');
     scanMutation.mutate(trimmed);
+
+    // Keep the caret in the field so the next ticket can be typed straight away.
+    if (source === 'manual') manualInputRef.current?.focus();
   }
 
   async function startScanner() {
@@ -94,7 +105,7 @@ export function CheckInPage() {
       await scanner.start(
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 240, height: 240 } },
-        (decodedText: string) => submitCode(decodedText),
+        (decodedText: string) => submitCode(decodedText, 'camera'),
         () => {
           /* per-frame decode misses are expected; ignore */
         },
@@ -138,7 +149,7 @@ export function CheckInPage() {
       <PageHeader
         title="Attendance check-in"
         description="Scan a ticket QR code, or type the code if the camera is unavailable."
-        breadcrumb={<Link to={`/organizer/events/${eventId}`}>← Back to event</Link>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -191,9 +202,11 @@ export function CheckInPage() {
           <div className="mt-4">
             <Field label="Ticket code" hint="Case-insensitive.">
               {(ids) => (
-                <div className="flex gap-2">
+                <div className="flex items-stretch gap-2">
                   <Input
                     {...ids}
+                    ref={manualInputRef}
+                    className="min-w-0 flex-1"
                     value={manualCode}
                     placeholder="ABCD-1234EFGH"
                     autoComplete="off"
@@ -208,6 +221,8 @@ export function CheckInPage() {
                   <Button
                     onClick={() => submitCode(manualCode)}
                     loading={scanMutation.isPending}
+                    disabled={!manualCode.trim()}
+                    className="shrink-0 whitespace-nowrap"
                     icon={<Keyboard size={15} aria-hidden="true" />}
                   >
                     Check in

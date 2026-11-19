@@ -28,7 +28,11 @@ class RsvpFactory extends Factory
 
     public function declined(): static
     {
-        return $this->state(fn () => ['status' => RsvpStatus::DECLINED->value, 'guest_count' => 1]);
+        return $this->state(fn () => [
+            'status' => RsvpStatus::DECLINED->value,
+            'guest_count' => 1,
+            'decline_reason' => 'Away that weekend.',
+        ]);
     }
 
     public function seats(int $seats): static

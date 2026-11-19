@@ -8,7 +8,7 @@ import { useInvitation } from './useInvitation';
 import { getInvitationRsvp } from '@/api/invitations';
 import { QUERY_KEYS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/formatters';
-import { RSVP_STATUS_LABELS, RSVP_STATUS_TONE } from '@/types/enums';
+import { RSVP_ATTENDANCE_LABELS, RSVP_STATUS_TONE } from '@/types/enums';
 
 export function ConfirmationPage() {
   const { token, data: invitation } = useInvitation();
@@ -70,23 +70,33 @@ export function ConfirmationPage() {
           </h2>
           <p className="rsvp-hint mt-1">{event.title}</p>
           <div className="mt-3">
-            <Badge tone={RSVP_STATUS_TONE[rsvp.status]}>{RSVP_STATUS_LABELS[rsvp.status]}</Badge>
+            <Badge tone={RSVP_STATUS_TONE[rsvp.status]}>{RSVP_ATTENDANCE_LABELS[rsvp.status]}</Badge>
           </div>
         </div>
 
         <dl className="mt-4 grid gap-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-muted">Seats reserved</dt>
-            <dd className="font-semibold">{rsvp.guest_count}</dd>
+            <dt className="text-xs text-muted">Guest</dt>
+            <dd className="font-semibold">{invitation?.guest.name ?? 'You'}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Responded</dt>
+            <dt className="text-xs text-muted">Response recorded</dt>
             <dd className="font-semibold">{formatDateTime(rsvp.responded_at)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Seats reserved</dt>
+            <dd className="font-semibold">{confirmed ? rsvp.guest_count : 0}</dd>
           </div>
           {rsvp.dietary_restrictions && (
             <div className="sm:col-span-2">
               <dt className="text-xs text-muted">Dietary restrictions</dt>
               <dd className="font-semibold">{rsvp.dietary_restrictions}</dd>
+            </div>
+          )}
+          {declined && rsvp.decline_reason && (
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-muted">Reason for not attending</dt>
+              <dd className="font-semibold">{rsvp.decline_reason}</dd>
             </div>
           )}
           {rsvp.message && (

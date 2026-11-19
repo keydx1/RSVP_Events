@@ -127,7 +127,8 @@ export function AdminUsersPage() {
                       <Select
                         value={user.role?.name ?? 'guest'}
                         aria-label={`Role for ${user.name}`}
-                        className="max-w-[10rem] py-1 text-xs"
+                        compact
+                        className="max-w-[10rem]"
                         disabled={roleMutation.isPending}
                         onChange={(event) =>
                           roleMutation.mutate({

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Guest\AttendanceController;
 use App\Http\Controllers\Api\Guest\GuestInvitationsController;
 use App\Http\Controllers\Api\Guest\InvitationController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,9 @@ Route::middleware('throttle:60,1,guest')->group(function () {
     Route::post('invitations/{token}/feedback', [InvitationController::class, 'feedback']);
     // G6 public event page
     Route::get('events/{slug}/public', [InvitationController::class, 'publicEvent']);
+    // Attendance confirmation from either generated link (no account needed).
+    Route::post('invitations/{token}/attendance', [AttendanceController::class, 'store']);
+    Route::post('events/{slug}/public/attendance', [AttendanceController::class, 'storePublic']);
 });
 
 // Guest account — the signed-in guest's own invitations (same sidebar).

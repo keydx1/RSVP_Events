@@ -5,12 +5,15 @@ export function Card({
   children,
   className,
   as: Tag = 'div',
+  compact = false,
 }: {
   children: ReactNode;
   className?: string;
   as?: 'div' | 'section' | 'article' | 'aside';
+  /** Tighter padding for dense, editor-style screens. */
+  compact?: boolean;
 }) {
-  return <Tag className={cn('rsvp-card p-5', className)}>{children}</Tag>;
+  return <Tag className={cn('rsvp-card', compact ? 'p-4' : 'p-5', className)}>{children}</Tag>;
 }
 
 export function CardHeader({
@@ -18,14 +21,23 @@ export function CardHeader({
   description,
   actions,
   className,
+  compact = false,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   className?: string;
+  /** Tighter bottom margin for dense, editor-style screens. */
+  compact?: boolean;
 }) {
   return (
-    <div className={cn('mb-4 flex flex-wrap items-start justify-between gap-3', className)}>
+    <div
+      className={cn(
+        compact ? 'mb-3' : 'mb-4',
+        'flex flex-wrap items-start justify-between gap-3',
+        className,
+      )}
+    >
       <div>
         <h3 className="font-display text-lg font-bold">{title}</h3>
         {description && <p className="rsvp-hint mt-0.5">{description}</p>}

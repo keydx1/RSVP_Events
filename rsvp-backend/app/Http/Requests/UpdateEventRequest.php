@@ -20,6 +20,8 @@ class UpdateEventRequest extends ApiFormRequest
             'ends_at' => ['nullable', 'date'],
             'rsvp_deadline' => ['nullable', 'date'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'plus_ones_enabled' => ['sometimes', 'boolean'],
+            'max_companions' => ['sometimes', 'integer', 'min:1', 'max:20'],
             'visibility' => ['sometimes', Rule::in(['public', 'private'])],
             'status' => ['sometimes', Rule::in(['draft', 'published', 'cancelled', 'completed'])],
             'settings' => ['nullable', 'array'],

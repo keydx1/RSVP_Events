@@ -1,13 +1,16 @@
 import { api, ensureCsrf } from './client';
 import type { ApiEnvelope } from '@/types/api';
-import type { RsvpStatus } from '@/types/enums';
+import type { AttendanceStatus, RsvpStatus } from '@/types/enums';
 import type {
+  AttendanceResponse,
   Event,
   Feedback,
   Guest,
   GuestPermissions,
   InvitationBundle,
   Rsvp,
+  Template,
+  Theme,
   Ticket,
 } from '@/types/models';
 
@@ -30,7 +33,18 @@ export async function getInvitationRsvp(
 export interface RsvpPayload {
   status: RsvpStatus;
   guest_count?: number;
+  /** Optional head-count of companions, with or without names. */
+  companion_count?: number;
+  /** Named plus-ones; the API derives the seat count from this list. */
+  companions?: Array<{
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    dietary_restrictions?: string | null;
+  }>;
   dietary_restrictions?: string | null;
+  /** Required by the API when `status` is `declined`. */
+  decline_reason?: string | null;
   message?: string | null;
 }
 
@@ -87,12 +101,55 @@ export function calendarUrl(token: string): string {
 /** G6 — public event page. */
 export async function getPublicEvent(slug: string): Promise<{
   event: Event;
+  theme: Theme | null;
+  template: Template | null;
   rsvp_open: boolean;
   capacity_remaining: number | null;
 }> {
   const { data } = await api.get<
-    ApiEnvelope<{ event: Event; rsvp_open: boolean; capacity_remaining: number | null }>
+    ApiEnvelope<{
+      event: Event;
+      theme: Theme | null;
+      template: Template | null;
+      rsvp_open: boolean;
+      capacity_remaining: number | null;
+    }>
   >(`/api/events/${slug}/public`);
+  return data.data;
+}
+
+export interface AttendancePayload {
+  name: string;
+  status: AttendanceStatus;
+  /** Optional head-count of companions; omit or 0 when coming alone. */
+  companion_count?: number;
+  /** Required by the API when `status` is `not_attending`. */
+  reason?: string | null;
+}
+
+/** Record attendance from a personal invitation link (no account needed). */
+export async function submitAttendance(
+  token: string,
+  payload: AttendancePayload,
+): Promise<AttendanceResponse> {
+  await ensureCsrf();
+  const { data } = await api.post<ApiEnvelope<AttendanceResponse>>(
+    `/api/invitations/${token}/attendance`,
+    payload,
+  );
+  return data.data;
+}
+
+/** Record attendance from the organizer's public share link. */
+export async function submitPublicAttendance(
+  slug: string,
+  payload: AttendancePayload,
+): Promise<AttendanceResponse> {
+  await ensureCsrf();
+  const { data } = await api.post<ApiEnvelope<AttendanceResponse>>(
+    `/api/events/${slug}/public/attendance`,
+    payload,
+  );
   return data.data;
 }
 

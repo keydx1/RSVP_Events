@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { BackLink } from '@/components/ui/BackLink';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Star } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -65,7 +66,7 @@ export function EventReportsPage() {
       <PageHeader
         title="Reports & feedback"
         description={reportQuery.data.event.title}
-        breadcrumb={<Link to={`/organizer/events/${eventId}`}>← Back to event</Link>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
         actions={
           <Button
             variant="secondary"

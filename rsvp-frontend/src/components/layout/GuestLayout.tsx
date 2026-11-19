@@ -1,8 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, Outlet, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Mail, Home } from 'lucide-react';
+import { Mail, Home, LogOut } from 'lucide-react';
 import { AppShell } from './AppShell';
+import { Brand } from './Brand';
 import type { NavItem } from './SidebarNav';
 import { buildGuestNav } from './guestNav';
 import { getInvitation } from '@/api/invitations';
@@ -47,18 +48,7 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
 
   const header = sidebarHeader ?? (
     <div className="flex flex-col gap-3">
-      <Link
-        to="/guest/invitations"
-        className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-1 py-1 hover:bg-bg"
-      >
-        <span className="grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] bg-primary text-[color:var(--on-accent)] font-display font-bold">
-          R
-        </span>
-        <span>
-          <span className="block font-display text-base font-bold leading-tight">RSVP</span>
-          <span className="block text-xs text-muted">Guest portal</span>
-        </span>
-      </Link>
+      <Brand to="/guest/invitations" subtitle="Guest portal" />
 
       {token && invitationQuery.isLoading && <Skeleton className="h-24 w-full" />}
 
@@ -96,7 +86,12 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
             // fill it and `justify-center` would centre "Sign out" instead of
             // aligning it with the nav rows above.
             <div className="flex items-center justify-start">
-              <Button variant="ghost" size="sm" onClick={() => void signOut()}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void signOut()}
+                icon={<LogOut size={15} aria-hidden="true" />}
+              >
                 Sign out
               </Button>
             </div>

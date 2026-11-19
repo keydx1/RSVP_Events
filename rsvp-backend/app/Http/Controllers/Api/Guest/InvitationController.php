@@ -34,11 +34,16 @@ class InvitationController extends Controller
         private TicketService $tickets,
         private QrService $qr,
     ) {}
-
+//guest
     /** Resolve a guest by its opaque invitation token (or 404). */
     private function guest(string $token): Guest
     {
-        $guest = Guest::with(['event.theme', 'event.template', 'rsvp.ticket'])->where('invitation_token', $token)->first();
+        $guest = Guest::with([
+            'event.theme', 'event.template', 'rsvp.ticket', 'rsvp.companions',
+            'companions', 'seatAssignment.table',
+        ])
+            ->where('invitation_token', $token)
+            ->first();
 
         abort_if(! $guest, 404, 'Invitation not found.');
 
@@ -58,6 +63,7 @@ class InvitationController extends Controller
             'template' => $event->template ? (new TemplateResource($event->template))->resolve() : null,
             'rsvp' => $guest->rsvp ? (new RsvpResource($guest->rsvp))->resolve() : null,
             'permissions' => $this->permissions($guest, $event),
+            'seating' => $this->seating($guest),
         ]);
     }
 
@@ -86,7 +92,7 @@ class InvitationController extends Controller
         $rsvp = $this->rsvps->submit($guest, $request->validated());
 
         return ApiResponse::data([
-            'rsvp' => (new RsvpResource($rsvp->load('guest')))->resolve(),
+            'rsvp' => (new RsvpResource($rsvp->load(['guest', 'companions'])))->resolve(),
             'ticket' => $rsvp->ticket ? $this->tickets->present($rsvp->ticket) : null,
             'permissions' => $this->permissions($rsvp->guest->load('event'), $rsvp->event),
         ], 'RSVP confirmed.');
@@ -99,7 +105,7 @@ class InvitationController extends Controller
         $rsvp = $this->rsvps->submit($guest, $request->validated());
 
         return ApiResponse::data([
-            'rsvp' => (new RsvpResource($rsvp->load('guest')))->resolve(),
+            'rsvp' => (new RsvpResource($rsvp->load(['guest', 'companions'])))->resolve(),
             'ticket' => $rsvp->ticket ? $this->tickets->present($rsvp->ticket) : null,
         ], 'RSVP updated.');
     }
@@ -206,6 +212,40 @@ class InvitationController extends Controller
             'rsvp_open' => $event->isRsvpOpen(),
             'capacity_remaining' => app(\App\Services\CapacityService::class)->remaining($event),
         ]);
+    }
+
+    /**
+     * The guest's assigned table and seat, including each companion's seat.
+     * Null until the organizer seats the party, so the invitation can simply
+     * omit the card rather than show an empty assignment.
+     */
+    private function seating(Guest $guest): ?array
+    {
+        $assignment = $guest->seatAssignment;
+
+        if (! $assignment) {
+            return null;
+        }
+
+        $companions = $guest->rsvp?->status === RsvpStatus::CONFIRMED
+            ? ($guest->companions ?? collect())
+            : collect();
+
+        $seats = [];
+
+        foreach ($companions->values() as $index => $companion) {
+            $seats[] = [
+                'name' => $companion->name,
+                'seat_number' => $assignment->seat_number + $index + 1,
+            ];
+        }
+
+        return [
+            'table_id' => $assignment->seating_table_id,
+            'table_name' => $assignment->table?->name,
+            'seat_number' => $assignment->seat_number,
+            'seats' => $seats,
+        ];
     }
 
     /** Sidebar enable/disable rules (§4.3 rule 2) — never removal. */

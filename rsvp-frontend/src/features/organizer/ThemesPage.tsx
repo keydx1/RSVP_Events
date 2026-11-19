@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Palette, Plus } from 'lucide-react';
+import { LayoutGrid, Palette, Plus } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
-import { listOrganizerThemes, saveOrganizerTheme } from '@/api/organizer';
+import { SeatingPanel } from '@/features/organizer/SeatingPage';
+import { listEvents, listOrganizerThemes, saveOrganizerTheme } from '@/api/organizer';
 import { toApiError } from '@/api/client';
 import { QUERY_KEYS } from '@/lib/constants';
 import { toast } from '@/stores/toastStore';
@@ -21,11 +23,23 @@ export function OrganizerThemesPage() {
   const [primary, setPrimary] = useState('#0E7B54');
   const [accent, setAccent] = useState('#6FD6AE');
   const [error, setError] = useState<string | null>(null);
+  const [seatingEventId, setSeatingEventId] = useState('');
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: QUERY_KEYS.organizerThemes,
     queryFn: listOrganizerThemes,
   });
+
+  const eventsQuery = useQuery({
+    queryKey: QUERY_KEYS.organizerEvents({ per_page: 100 }),
+    queryFn: () => listEvents({ per_page: 100 }),
+  });
+
+  // Preselect the first event so the seating plan is usable straight away.
+  useEffect(() => {
+    if (seatingEventId || !eventsQuery.data?.items.length) return;
+    setSeatingEventId(String(eventsQuery.data.items[0].id));
+  }, [seatingEventId, eventsQuery.data]);
 
   const createMutation = useMutation({
     mutationFn: () => saveOrganizerTheme({ name, colors: { primary, accent } }),
@@ -43,7 +57,7 @@ export function OrganizerThemesPage() {
     <>
       <PageHeader
         title="Themes"
-        description="Global presets you can use, plus the themes you have saved."
+        description="Global presets you can use, the themes you have saved, and the seating plan for each event."
         actions={
           <Button onClick={() => setOpen(true)} icon={<Plus size={16} aria-hidden="true" />}>
             New theme
@@ -99,6 +113,60 @@ export function OrganizerThemesPage() {
           ))}
         </ul>
       )}
+
+      {/* ── Seating arrangement, kept with the event's look and feel ─── */}
+      <section className="mt-8 space-y-3 border-t border-line pt-6">
+        <div>
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+            <LayoutGrid size={18} aria-hidden="true" /> Seating arrangement
+          </h2>
+          <p className="rsvp-hint mt-0.5">
+            Pick an event, then build its tables, seat guests and watch the room fill up.
+          </p>
+        </div>
+
+        {eventsQuery.isLoading ? (
+          <Skeleton className="h-11" />
+        ) : eventsQuery.isError ? (
+          <Card>
+            <ErrorState onRetry={() => void eventsQuery.refetch()} />
+          </Card>
+        ) : !eventsQuery.data?.items.length ? (
+          <Card>
+            <EmptyState
+              title="No events to seat yet"
+              description="Create an event first, then come back here to arrange its tables."
+              icon={<LayoutGrid size={22} aria-hidden="true" />}
+              action={<LinkButton to="/organizer/events/new">Create an event</LinkButton>}
+            />
+          </Card>
+        ) : (
+          <>
+            <div className="sm:max-w-sm">
+              <Field label="Event">
+                {(ids) => (
+                  <Select
+                    {...ids}
+                    value={seatingEventId}
+                    onChange={(event) => setSeatingEventId(event.target.value)}
+                  >
+                    {eventsQuery.data?.items.map((event) => (
+                      <option key={event.id} value={event.id}>
+                        {event.title}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </div>
+
+            {seatingEventId && (
+              /* Remount per event so no form or draft assignment leaks across. */
+              <SeatingPanel key={seatingEventId} eventId={seatingEventId} />
+            )}
+          </>
+        )}
+      </section>
 
       <Modal
         open={open}

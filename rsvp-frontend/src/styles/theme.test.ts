@@ -51,9 +51,14 @@ describe('dark theme token coverage', () => {
 describe('palette discipline', () => {
   const COLOUR_AUTHORING_FILES = [
     'features/admin/CategoriesPage.tsx',
+    // Invitation presets are design data: the organizer picks one of these
+    // palettes and every value is editable, so they author colour on purpose.
+    'features/invitation/presets.ts',
     'features/admin/ReportsPage.tsx',
     'features/admin/ThemesPage.tsx',
     'features/organizer/EventDesignPage.tsx',
+    // Banner defaults are design data the organizer picks and recolours.
+    'features/organizer/BannerEditor.tsx',
     'features/organizer/ThemesPage.tsx',
   ];
 
@@ -95,6 +100,25 @@ describe('palette discipline', () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+});
+
+/*
+ * Native controls (the date picker glyph in particular) paint their own
+ * colours, so the theme must be declared to the browser as well as to our CSS.
+ */
+describe('native control theming', () => {
+  const blockFor = (selector: string) => {
+    const start = tokensCss.indexOf(selector);
+    return tokensCss.slice(start, tokensCss.indexOf('}', start));
+  };
+
+  it('tells the browser light controls in light mode', () => {
+    expect(blockFor(':root {')).toContain('color-scheme: light;');
+  });
+
+  it('tells the browser dark controls in dark mode', () => {
+    expect(blockFor('[data-theme="dark"]')).toContain('color-scheme: dark;');
   });
 });
 

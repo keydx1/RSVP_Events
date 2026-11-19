@@ -11,6 +11,8 @@ import {
   ChartColumn,
   Palette,
   Import,
+  Sparkles,
+  UserCheck,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader, StatCard } from '@/components/ui/Card';
@@ -27,9 +29,21 @@ const QUICK_LINKS = [
   { to: 'guests/import', label: 'Import CSV', description: 'Bulk-add from a file', icon: Import },
   { to: 'invitations', label: 'Invitations', description: 'Send and share links', icon: Mail },
   { to: 'rsvps', label: 'RSVP tracking', description: 'See who answered', icon: ClipboardList },
+  {
+    to: 'attendance',
+    label: 'Attendance responses',
+    description: 'Confirmations from the shared link',
+    icon: UserCheck,
+  },
   { to: 'check-in', label: 'Check-in', description: 'Scan QR tickets', icon: ScanLine },
   { to: 'reports', label: 'Reports', description: 'Attendance and feedback', icon: ChartColumn },
   { to: 'design', label: 'Theme & template', description: 'Brand the invitation', icon: Palette },
+  {
+    to: 'invitation',
+    label: 'Invitation designer',
+    description: '10 designs · customise · download',
+    icon: Sparkles,
+  },
 ];
 
 export function EventOverviewPage() {
