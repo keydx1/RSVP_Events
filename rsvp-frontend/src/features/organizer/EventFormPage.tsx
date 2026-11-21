@@ -227,7 +227,10 @@ export function EventFormPage() {
             </Field>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          {/* Date + time values are long ("11/21/2026 06:30 PM"), so these get
+              two per row rather than three — a third column clips the AM/PM
+              marker inside the form card's width. */}
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Starts at" error={errors.starts_at?.message} required>
               {(ids) => <Input {...ids} type="datetime-local" {...register('starts_at')} />}
             </Field>

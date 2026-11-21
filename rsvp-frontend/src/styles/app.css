@@ -239,9 +239,27 @@
    * flips it for `[data-theme='dark']`; this block only keeps the glyph aligned
    * with --muted in light mode and gives it clear hover/focus states in both.
    */
+
+  /*
+   * A datetime value is long ("11/21/2026 06:30 PM"); without room on the right
+   * the native picker glyph sits on top of it and the AM/PM marker is clipped.
+   * The padding matches the select chevron, and tabular figures keep the
+   * segments from shifting while a value is typed.
+   */
+  .rsvp-input[type='date'],
+  .rsvp-input[type='month'],
+  .rsvp-input[type='week'],
+  .rsvp-input[type='time'],
+  .rsvp-input[type='datetime-local'] {
+    padding-right: 2.4rem;
+    font-variant-numeric: tabular-nums;
+  }
   .rsvp-input::-webkit-calendar-picker-indicator {
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: 0.35rem;
     cursor: pointer;
-    opacity: 0.7;
+    opacity: 0.55;
     transition: opacity 0.15s ease;
   }
 

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "RSVPEvent",
-  "short_name": "RSVPEvent",
+  "name": "RSVP Event",
+  "short_name": "RSVP Event",
   "description": "Event invitation, RSVP and attendance management.",
   "lang": "en",
   "dir": "ltr",
