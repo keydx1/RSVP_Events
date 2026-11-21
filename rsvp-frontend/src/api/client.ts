@@ -106,6 +106,25 @@ api.interceptors.response.use(
   (error: unknown) => {
     const status = error instanceof AxiosError ? error.response?.status : undefined;
 
+    /*
+     * An expired organizer month is a 403 with errors.subscription = ['expired'].
+     * Send that user to renewal without ending their session: guest features
+     * (invitations, tickets) must keep working.
+     */
+    if (status === 403 && error instanceof AxiosError) {
+      const body = error.response?.data as { errors?: Record<string, string[]> } | undefined;
+      const subscription = body?.errors?.subscription;
+
+      if (
+        typeof window !== 'undefined' &&
+        Array.isArray(subscription) &&
+        subscription.includes('expired') &&
+        !window.location.pathname.startsWith('/organizer/renew')
+      ) {
+        window.location.assign('/organizer/renew');
+      }
+    }
+
     if (status === 401) {
       resetCsrf();
       onUnauthorized?.();

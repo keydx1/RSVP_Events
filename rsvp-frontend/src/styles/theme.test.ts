@@ -54,6 +54,8 @@ describe('palette discipline', () => {
     // Invitation presets are design data: the organizer picks one of these
     // palettes and every value is editable, so they author colour on purpose.
     'features/invitation/presets.ts',
+    // The invitation catalog is the same kind of design data.
+    'features/invitation/catalog.ts',
     'features/admin/ReportsPage.tsx',
     'features/admin/ThemesPage.tsx',
     'features/organizer/EventDesignPage.tsx',

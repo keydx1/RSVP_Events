@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\EventController;
+use App\Http\Controllers\Api\Admin\OrganizerApplicationController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SettingController;
@@ -70,6 +71,17 @@ Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(functi
         ->middleware('permission:settings.manage');
     Route::put('settings', [SettingController::class, 'update'])
         ->middleware('permission:settings.manage');
+
+
+    // Organizer applications & GCash payment review.
+    Route::middleware('permission:organizer.applications.manage')->group(function () {
+        Route::get('organizer-applications', [OrganizerApplicationController::class, 'index']);
+        Route::get('organizer-applications/{application}/proof', [OrganizerApplicationController::class, 'proof']);
+        Route::get('organizer-applications/{application}/valid-id', [OrganizerApplicationController::class, 'validId']);
+        Route::patch('organizer-applications/{application}/approve', [OrganizerApplicationController::class, 'approve']);
+        Route::patch('organizer-applications/{application}/reject', [OrganizerApplicationController::class, 'reject']);
+        Route::patch('organizer-applications/{application}/release-reference', [OrganizerApplicationController::class, 'releaseReference']);
+    });
 
     // A12
     Route::get('announcements', [AnnouncementController::class, 'index'])

@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum SPA cookie auth (§7.2)
         $middleware->statefulApi();
 
+        // Baseline browser protections on every response (nosniff, no framing,
+        // referrer policy, permissions policy, production HSTS).
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
         $middleware->api(prepend: [
             \App\Http\Middleware\ForceJsonResponse::class,
         ]);
@@ -23,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\EnsureRole::class,
             'permission' => \App\Http\Middleware\EnsurePermission::class,
             'event.owner' => \App\Http\Middleware\EnsureEventOwner::class,
+            'organizer.subscription' => \App\Http\Middleware\EnsureOrganizerSubscription::class,
             'throttle.login' => \App\Http\Middleware\ThrottleLogin::class,
         ]);
     })

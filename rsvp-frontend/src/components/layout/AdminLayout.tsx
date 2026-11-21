@@ -11,6 +11,7 @@ import {
   Megaphone,
   Settings,
   ShieldCheck,
+  BadgeCheck,
 } from 'lucide-react';
 import { AppShell, SidebarBrand, SidebarUserFooter } from './AppShell';
 import { useAuthStore } from '@/stores/authStore';
@@ -44,6 +45,12 @@ const NAV: NavItem[] = [
     to: '/admin/announcements',
     icon: Megaphone,
     permission: 'announcements.manage',
+  },
+  {
+    label: 'Organizer applications',
+    to: '/admin/organizer-applications',
+    icon: BadgeCheck,
+    permission: 'organizer.applications.manage',
   },
   { label: 'Settings', to: '/admin/settings', icon: Settings, permission: 'settings.manage' },
 ];

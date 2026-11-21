@@ -10,17 +10,26 @@ use App\Http\Controllers\Api\Organizer\GuestImportController;
 use App\Http\Controllers\Api\Organizer\InvitationController;
 use App\Http\Controllers\Api\Organizer\RsvpTrackingController;
 use App\Http\Controllers\Api\Organizer\SeatingController;
+use App\Http\Controllers\Api\Organizer\SubscriptionController;
 use App\Http\Controllers\Api\Organizer\TemplateController;
 use App\Http\Controllers\Api\Organizer\ThemeController;
 use Illuminate\Support\Facades\Route;
 
 /*
-| `role:organizer,admin` opens the workspace; each feature inside it is gated
-| by a permission so an admin can take a capability (say check-in) away from
-| the organizer role without changing any code.
+| Subscription + renewal are session-only: an expired organizer is downgraded
+| to guest, so the role gate would lock them out of the renewal page itself.
 */
-Route::middleware(['auth:sanctum', 'role:organizer,admin'])->prefix('organizer')->group(function () {
-    // O1
+Route::middleware('auth:sanctum')->prefix('organizer')->group(function () {
+    Route::get('subscription', [SubscriptionController::class, 'show']);
+    Route::post('subscription/renew', [SubscriptionController::class, 'renew']);
+});
+
+/*
+| `role:organizer,admin` opens the workspace, `organizer.subscription` blocks
+| an ended paid month, and each feature is gated by a permission so an admin
+| can take a capability away from the organizer role without changing code.
+*/
+Route::middleware(['auth:sanctum', 'role:organizer,admin', 'organizer.subscription'])->prefix('organizer')->group(function () {    // O1
     Route::get('dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:organizer.dashboard.view');
 

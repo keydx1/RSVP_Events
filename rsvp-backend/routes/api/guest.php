@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Route;
 /*
 | Public, token-based guest endpoints (G1–G7). No auth, throttled, opaque tokens.
 */
-Route::middleware('throttle:60,1,guest')->group(function () {
+// The `guest` limiter is keyed per invitation token (see AppServiceProvider),
+// so a venue full of guests on one IP cannot hit a shared 429.
+Route::middleware('throttle:guest')->group(function () {
     // G1
     Route::get('invitations/{token}', [InvitationController::class, 'show']);
     // G2

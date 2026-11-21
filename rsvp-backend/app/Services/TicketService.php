@@ -24,13 +24,18 @@ class TicketService
 
         $code = strtoupper(Str::random(4)).'-'.strtoupper(Str::random(8));
 
-        return Ticket::create([
-            'rsvp_id' => $rsvp->id,
-            'event_id' => $rsvp->event_id,
-            'ticket_code' => $code,
-            'qr_payload' => $code,
-            'issued_at' => now(),
-        ]);
+        // The RSVP submit and the ticket screen can load at the same moment.
+        // `rsvp_id` is unique, so the loser of that race simply receives the
+        // ticket the winner issued instead of creating a second one.
+        return Ticket::createOrFirst(
+            ['rsvp_id' => $rsvp->id],
+            [
+                'event_id' => $rsvp->event_id,
+                'ticket_code' => $code,
+                'qr_payload' => $code,
+                'issued_at' => now(),
+            ]
+        );
     }
 
     /** The ticket for an RSVP, if the RSVP entitles one. */

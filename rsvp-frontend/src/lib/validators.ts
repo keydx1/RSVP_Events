@@ -107,3 +107,31 @@ export function passwordChecks(value: string): PasswordCheck[] {
 export function isStrongPassword(value: string): boolean {
   return passwordChecks(value).every((check) => check.met);
 }
+
+/**
+ * Name words used to compare the account name with the name on the valid ID.
+ * Mirrors App\Rules\MatchesFullName: case, word order, punctuation and accents
+ * are ignored, but every name word must be present on both sides.
+ */
+export function nameTokens(value: string): string[] {
+  return value
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort();
+}
+
+export function namesMatch(fullName: string, idName: string): boolean {
+  const left = nameTokens(fullName);
+  const right = nameTokens(idName);
+
+  return (
+    left.length > 0 &&
+    left.length === right.length &&
+    left.every((token, index) => token === right[index])
+  );
+}

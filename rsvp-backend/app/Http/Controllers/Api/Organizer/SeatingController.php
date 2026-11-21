@@ -163,14 +163,20 @@ class SeatingController extends Controller
 
         $previous = SeatingAssignment::where('guest_id', $guest->id)->first();
 
-        $assignment = SeatingAssignment::updateOrCreate(
-            ['guest_id' => $guest->id],
-            [
-                'event_id' => $event->id,
-                'seating_table_id' => $table->id,
-                'seat_number' => $start,
-            ],
-        );
+        try {
+            $assignment = SeatingAssignment::updateOrCreate(
+                ['guest_id' => $guest->id],
+                [
+                    'event_id' => $event->id,
+                    'seating_table_id' => $table->id,
+                    'seat_number' => $start,
+                ],
+            );
+        } catch (\Illuminate\Database\QueryException) {
+            // Another request took this seat between the check and the write;
+            // answer 422 so the UI can refresh instead of failing with a 500.
+            return ApiResponse::error('That seat was just taken. Please refresh and try again.', 422);
+        }
 
         $this->audit->log(
             $previous ? 'seating.guest_moved' : 'seating.guest_assigned',
@@ -217,6 +223,10 @@ class SeatingController extends Controller
         $skipped = 0;
 
         DB::transaction(function () use ($event, &$assigned, &$skipped) {
+            // One auto-assign at a time per event: a double click must not seat
+            // the same guest twice and abort on the unique guest index.
+            Event::whereKey($event->id)->lockForUpdate()->first();
+
             $seated = SeatingAssignment::where('event_id', $event->id)->pluck('guest_id')->all();
             $tables = SeatingTable::where('event_id', $event->id)
                 ->orderBy('sort_order')

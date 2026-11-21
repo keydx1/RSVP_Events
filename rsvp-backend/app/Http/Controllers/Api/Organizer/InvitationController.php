@@ -13,6 +13,9 @@ use Illuminate\Validation\Rule;
 
 class InvitationController extends Controller
 {
+    /** How many personal links one response carries; thousands would break the UI. */
+    private const LINKS_PER_RESPONSE = 200;
+
     public function __construct(private AuditService $audit) {}
 
     /**
@@ -33,14 +36,29 @@ class InvitationController extends Controller
             $query->whereIn('id', $data['guest_ids']);
         }
 
-        $guests = $query->get();
-        $now = now();
-        Guest::whereIn('id', $guests->pluck('id'))->update(['invited_at' => $now]);
+        $total = (clone $query)->count();
 
-        $this->audit->log('invitations.sent', $event, [], ['count' => $guests->count()]);
+        // Return only the first page of links: a guest list in the thousands
+        // would otherwise produce a multi-megabyte response the browser cannot
+        // render. Every guest is still marked invited.
+        $guests = (clone $query)
+            ->orderBy('id')
+            ->limit(self::LINKS_PER_RESPONSE)
+            ->get();
+
+        $now = now();
+
+        // Chunked update: thousands of ids in one IN() clause is slow and can
+        // exceed the database's placeholder limit.
+        (clone $query)->select('id')->chunkById(500, function ($chunk) use ($now) {
+            Guest::whereIn('id', $chunk->pluck('id'))->update(['invited_at' => $now]);
+        });
+
+        $this->audit->log('invitations.sent', $event, [], ['count' => $total]);
 
         return ApiResponse::data([
-            'sent' => $guests->count(),
+            'sent' => $total,
+            'truncated' => $total > $guests->count(),
             'invitations' => $guests->map(fn (Guest $g) => [
                 'guest_id' => $g->id,
                 'name' => $g->name,
@@ -48,12 +66,12 @@ class InvitationController extends Controller
                 'token' => $g->invitation_token,
                 'url' => FrontendUrl::invitation($g->invitation_token),
             ])->values()->all(),
-        ], "{$guests->count()} invitation(s) queued.");
+        ], "{$total} invitation(s) queued.");
     }
 
     /**
      * POST /api/organizer/events/{event}/invitations/share — O9
-     * Returns a shareable public event link plus a QR payload for the whole event.
+     * Returns the shareable public event link (the organizer UI renders it as a QR).
      */
     public function share(Request $request, Event $event)
     {

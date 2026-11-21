@@ -16,7 +16,9 @@ export function TicketPage() {
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: QUERY_KEYS.invitationTicket(token),
     queryFn: () => getTicket(token),
-    enabled: Boolean(token) && Boolean(invitation?.permissions.ticket),
+    // Always reachable: the page explains the next step when no ticket exists
+    // yet instead of locking the feature in the sidebar.
+    enabled: Boolean(token),
     retry: false,
   });
 
@@ -24,20 +26,6 @@ export function TicketPage() {
     return (
       <div className="mx-auto max-w-[var(--content-narrow)]">
         <Skeleton className="h-96" />
-      </div>
-    );
-  }
-
-  if (!invitation?.permissions.ticket) {
-    return (
-      <div className="mx-auto max-w-[var(--content-narrow)]">
-        <Card>
-          <EmptyState
-            title="Your e-ticket is not ready yet"
-            description="Confirm your RSVP and the ticket with its QR code appears here."
-            action={<LinkButton to={`/guest/${token}/rsvp`}>Go to the RSVP form</LinkButton>}
-          />
-        </Card>
       </div>
     );
   }
@@ -51,6 +39,22 @@ export function TicketPage() {
   }
 
   if (isError || !data) {
+    // A ticket only exists after a confirmed RSVP; the page stays open and
+    // points at the form rather than hiding the feature.
+    if (!invitation?.permissions.ticket) {
+      return (
+        <div className="mx-auto max-w-[var(--content-narrow)]">
+          <Card>
+            <EmptyState
+              title="Your e-ticket is not ready yet"
+              description="Confirm your RSVP and the ticket with its QR code appears here."
+              action={<LinkButton to={`/guest/${token}/rsvp`}>Go to the RSVP form</LinkButton>}
+            />
+          </Card>
+        </div>
+      );
+    }
+
     return <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />;
   }
 

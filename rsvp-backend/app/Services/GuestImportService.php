@@ -59,44 +59,74 @@ class GuestImportService
     public function persist(Event $event, array $rows): array
     {
         $batchId = (string) Str::uuid();
-        $imported = 0;
         $skipped = 0;
-        $guests = [];
 
-        $existingEmails = Guest::where('event_id', $event->id)
+        // A set, not an array: duplicate checks stay O(1) on a 5,000-row file.
+        $existingEmails = [];
+        Guest::where('event_id', $event->id)
             ->whereNotNull('email')
             ->pluck('email')
-            ->map(fn ($e) => strtolower($e))
-            ->all();
+            ->each(function ($email) use (&$existingEmails) {
+                $existingEmails[strtolower((string) $email)] = true;
+            });
+
+        // Numbers continue after the event's current highest (G-001, G-002, …).
+        $highest = Guest::where('event_id', $event->id)
+            ->whereNotNull('guest_number')
+            ->pluck('guest_number')
+            ->reduce(fn (int $carry, string $number) => max($carry, (int) preg_replace('/\D+/', '', $number)), 0);
+        $nextNumber = $highest + 1;
+
+        $now = now();
+        $records = [];
 
         foreach ($rows as $row) {
             $email = $row['email'] ? strtolower(trim($row['email'])) : null;
 
-            if ($email && in_array($email, $existingEmails, true)) {
+            if ($email && isset($existingEmails[$email])) {
                 $skipped++;
 
                 continue;
             }
 
-            $guest = Guest::create([
+            // Bulk insert bypasses model events, so the token and guest number
+            // the model would normally generate are written here instead.
+            $records[] = [
                 'event_id' => $event->id,
+                'guest_number' => sprintf('G-%03d', $nextNumber++),
                 'name' => trim($row['name']),
                 'email' => $email,
                 'phone' => $row['phone'] ?: null,
                 'group_name' => $row['group_name'] ?: null,
                 'plus_ones_allowed' => (int) ($row['plus_ones_allowed'] ?? 0),
+                'invitation_token' => Str::random(48),
                 'import_batch_id' => $batchId,
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
 
             if ($email) {
-                $existingEmails[] = $email;
+                $existingEmails[$email] = true;
             }
-
-            $imported++;
-            $guests[] = $guest;
         }
 
-        return ['imported' => $imported, 'skipped' => $skipped, 'batch_id' => $batchId, 'guests' => $guests];
+        // One insert per 500 rows instead of one query per guest.
+        foreach (array_chunk($records, 500) as $chunk) {
+            Guest::insert($chunk);
+        }
+
+        $guests = Guest::where('event_id', $event->id)
+            ->where('import_batch_id', $batchId)
+            ->orderBy('id')
+            ->limit(200)
+            ->get();
+
+        return [
+            'imported' => count($records),
+            'skipped' => $skipped,
+            'batch_id' => $batchId,
+            'guests' => $guests->all(),
+        ];
     }
 
     private function mapHeaders(array $headers): array

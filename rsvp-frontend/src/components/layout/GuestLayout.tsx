@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
-import { Link, Outlet, useParams } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Mail, Home, LogOut } from 'lucide-react';
 import { AppShell } from './AppShell';
@@ -23,6 +23,20 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
   const { token } = useParams<{ token?: string }>();
   const { user } = useAuth();
   const signOut = useAuthStore((s) => s.signOut);
+  const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      // The store is cleared even if the network call fails, so leave the
+      // guest area either way instead of staying on a signed-out screen.
+      navigate('/login', { replace: true });
+      setSigningOut(false);
+    }
+  }
 
   const invitationQuery = useQuery({
     queryKey: QUERY_KEYS.invitation(token ?? ''),
@@ -31,7 +45,6 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
     staleTime: 15_000,
   });
 
-  const permissions = invitationQuery.data?.permissions;
   const event = invitationQuery.data?.event;
 
   // The guest portal is phone-first, so the drawer starts closed on every
@@ -43,7 +56,7 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
   const base = `/guest/${token ?? ''}`;
 
   const nav: NavItem[] = token
-    ? buildGuestNav(base, permissions)
+    ? buildGuestNav(base)
     : [{ label: 'My invitations', to: '/guest/invitations', icon: Home }];
 
   const header = sidebarHeader ?? (
@@ -74,6 +87,20 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
       title={event?.title ?? 'Guest portal'}
       navItems={nav}
       sidebarHeader={header}
+      topbarActions={
+        user ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void handleSignOut()}
+            loading={signingOut}
+            icon={<LogOut size={16} aria-hidden="true" />}
+          >
+            <span className="hidden sm:inline">Sign out</span>
+            <span className="sr-only sm:hidden">Sign out</span>
+          </Button>
+        ) : undefined
+      }
       sidebarFooter={
         <div className="flex flex-col gap-2">
           <Link to="/guest/invitations" className="rsvp-nav-item">
@@ -89,7 +116,8 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => void signOut()}
+                onClick={() => void handleSignOut()}
+                loading={signingOut}
                 icon={<LogOut size={15} aria-hidden="true" />}
               >
                 Sign out

@@ -41,10 +41,21 @@ export function AuthShell({
   const copy = useAuthCopy();
 
   return (
-    <div className="rsvp-auth-page min-h-[100dvh] lg:grid lg:min-h-screen lg:grid-cols-[1.12fr_1fr]">
+    <div className="rsvp-auth-page min-h-[100dvh] lg:grid lg:h-[100dvh] lg:min-h-0 lg:grid-cols-[1.12fr_1fr] lg:overflow-hidden">
       {/* ── brand hero (desktop only) ──────────────────────────────── */}
       <aside className="rsvp-auth-panel relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
         <div aria-hidden="true" className="rsvp-auth-grid absolute inset-0" />
+
+        {/* Oversized full logo, transparent watermark behind the hero copy. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 -right-24 -translate-y-1/2 opacity-[0.14] xl:-right-16"
+        >
+          <BrandMark
+            size={560}
+            className="h-[74vh] max-h-[600px] w-[74vh] max-w-[600px]"
+          />
+        </div>
 
         <Link to="/" className="relative flex w-fit items-center gap-3">
           <BrandMark size={54} className="drop-shadow-[0_12px_26px_rgba(0,0,0,0.35)]" />
@@ -91,8 +102,8 @@ export function AuthShell({
       </aside>
 
       {/* ── form column ───────────────────────────────────────────── */}
-      <div className="rsvp-auth-form-panel relative flex min-h-[100dvh] flex-col lg:min-h-screen">
-        <div className="absolute top-3 right-4 z-10 sm:top-4 sm:right-6">
+      <div className="rsvp-auth-form-panel relative flex min-h-[100dvh] flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-y-auto">
+        <div className="absolute top-3 right-4 z-10 sm:top-4 sm:right-6 lg:fixed">
           <ThemeToggle />
         </div>
 
@@ -107,8 +118,8 @@ export function AuthShell({
           </Link>
         </div>
 
-        <div className="flex flex-1 flex-col px-4 pb-8 sm:px-8 lg:justify-center lg:px-10 lg:py-12">
-          <div className="mx-auto w-full max-w-[27rem]">
+        <div className="flex flex-1 flex-col px-4 pb-8 sm:px-8 lg:px-10 lg:py-12">
+          <div className="mx-auto w-full max-w-[27rem] lg:my-auto">
             <div className="rsvp-card rsvp-auth-card relative overflow-hidden rounded-[20px] p-5 shadow-[var(--shadow-lg)] sm:p-7 lg:p-8">
               {/* Heading block: one short line, centred, with the mark above it
                   on desktop (a phone already shows the lockup above the card). */}

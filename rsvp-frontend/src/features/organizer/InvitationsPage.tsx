@@ -149,6 +149,13 @@ export function InvitationsPage() {
                   </li>
                 ))}
               </ul>
+
+              {sent.truncated && (
+                <p className="rsvp-hint mt-2">
+                  Showing the first 200 personal links. Every guest is marked invited — use the
+                  public share link for a list this large.
+                </p>
+              )}
             </div>
           )}
         </Card>

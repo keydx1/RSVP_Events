@@ -1,5 +1,6 @@
 import type { InvitationDesign, Template } from '@/types/models';
 import { SAMPLE_EVENT, createDesignFromPreset } from './presets';
+import { createDesignFromCatalogTemplate, findCatalogTemplate } from './catalog';
 
 /**
  * Rebuilds a saved template's design, filling any field older saves omitted.
@@ -10,7 +11,11 @@ import { SAMPLE_EVENT, createDesignFromPreset } from './presets';
  * read a template exactly the same way.
  */
 export function designFromTemplate(template: Template): InvitationDesign {
-  const base = createDesignFromPreset(template.design?.preset ?? 'garden', SAMPLE_EVENT);
+  const starter = template.design?.preset ?? 'garden';
+  const catalogItem = findCatalogTemplate(starter);
+  const base = catalogItem
+    ? createDesignFromCatalogTemplate(catalogItem, SAMPLE_EVENT)
+    : createDesignFromPreset(starter, SAMPLE_EVENT);
 
   return {
     ...base,

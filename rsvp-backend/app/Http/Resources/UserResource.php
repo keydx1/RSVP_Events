@@ -16,6 +16,7 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'avatar_path' => $this->avatar_path,
             'status' => $this->status,
+            'organizer_until' => $this->organizer_until?->toIso8601String(),
             'role_id' => $this->role_id,
             'role' => new RoleResource($this->whenLoaded('role')),
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),

@@ -32,7 +32,7 @@ class ApiResponse
      *
      * @param  class-string<JsonResource>  $resourceClass
      */
-    public static function paginate(LengthAwarePaginator $paginator, string $resourceClass, ?string $message = null): JsonResponse
+    public static function paginate(LengthAwarePaginator $paginator, string $resourceClass, ?string $message = null, array $extraMeta = []): JsonResponse
     {
         $items = $resourceClass::collection($paginator->items())->resolve();
 
@@ -41,6 +41,7 @@ class ApiResponse
             'per_page' => $paginator->perPage(),
             'total' => $paginator->total(),
             'last_page' => $paginator->lastPage(),
+            ...$extraMeta,
         ]);
     }
 

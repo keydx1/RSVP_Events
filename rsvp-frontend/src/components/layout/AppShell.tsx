@@ -5,7 +5,7 @@ import { useSidebarStore } from '@/stores/sidebarStore';
 import { SidebarNav, type NavItem } from './SidebarNav';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
-import { Brand, BrandMark, BrandWordmark } from './Brand';
+import { Brand } from './Brand';
 import { useAuth } from '@/hooks/useAuth';
 import { roleHome } from '@/lib/roleHome';
 import { ThemeToggle } from './ThemeToggle';
@@ -67,22 +67,21 @@ export function AppShell({
         )}
         aria-label="Sidebar"
       >
-        <div className="flex items-center justify-between gap-2 px-4 pt-4 lg:hidden">
-          <span className="flex items-center gap-2">
-            <BrandMark size={26} />
-            <BrandWordmark className="text-base" />
-          </span>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close sidebar"
-            className="rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-bg hover:text-ink"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
+        {/*
+         * The close button floats over the top-right of the brand row instead
+         * of taking its own row above it. That keeps the single logo, wordmark
+         * and workspace label at the top of the drawer, aligned with the X.
+         */}
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Close sidebar"
+          className="absolute top-5 right-3 z-10 rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-bg hover:text-ink lg:hidden"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
 
-        <div className="px-4 pt-3 lg:pt-5">{sidebarHeader}</div>
+        <div className="px-4 pt-4 lg:pt-5">{sidebarHeader}</div>
 
         <div className="mt-3 flex-1 overflow-y-auto px-3 pb-4">
           <SidebarNav items={navItems} onNavigate={close} />

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Sparkles, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
@@ -14,6 +14,11 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 import { InvitationCanvas } from '@/features/invitation/InvitationCanvas';
 import { designFromTemplate } from '@/features/invitation/designFromTemplate';
+import {
+  CATALOG_EVENT_TYPES,
+  catalogTemplatesFor,
+  type CatalogTemplate,
+} from '@/features/invitation/catalog';
 import { OrientationToggle } from '@/features/invitation/OrientationToggle';
 import { PhotoEditor } from '@/features/invitation/PhotoEditor';
 import {
@@ -25,13 +30,17 @@ import {
 } from '@/features/invitation/presets';
 import {
   deleteOrganizerTemplate,
+  listEvents,
   listOrganizerTemplates,
   listOrganizerThemes,
   saveOrganizerTemplate,
 } from '@/api/organizer';
 import { toApiError } from '@/api/client';
 import { QUERY_KEYS } from '@/lib/constants';
+import { formatDateTime } from '@/lib/formatters';
 import { toast } from '@/stores/toastStore';
+import { CatalogApplyDialog } from './templates/CatalogApplyDialog';
+import { TemplatePreviewCard } from './templates/TemplatePreviewCard';
 import type { InvitationDesign, Template, TemplateBlock } from '@/types/models';
 
 const BLOCK_TYPES = ['hero', 'details', 'rsvp', 'gallery', 'footer'] as const;
@@ -69,11 +78,72 @@ function PresetPreview({
   );
 }
 
+/** The ten original presets that are still available without an event type. */
+function ReadyMadeDesigns() {
+  const navigate = useNavigate();
+
+  return (
+    <>
+      <p className="rsvp-hint">
+        Ten Canva-style designs come with every event. Open one to edit its text, colours, photo and
+        type, then download the finished invite — no event needed to export.
+      </p>
+
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {INVITATION_PRESETS.map((preset, index) => {
+          const presetDesign = createDesignFromPreset(preset.id, SAMPLE_EVENT);
+
+          return (
+            <li key={preset.id}>
+              <Card compact>
+                <PresetPreview design={presetDesign} />
+
+                <div className="mt-2.5 flex items-start justify-between gap-2">
+                  <h3 className="font-display font-bold">{preset.name}</h3>
+                  <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+                    {[preset.palette.primary, preset.palette.accent, preset.palette.bg].map(
+                      (color, colorIndex) => (
+                        <span
+                          key={colorIndex}
+                          className="h-3 w-3 rounded-full border border-line"
+                          style={{ background: color }}
+                        />
+                      ),
+                    )}
+                  </span>
+                </div>
+
+                <p className="rsvp-hint mt-1">{preset.description}</p>
+
+                <Button
+                  size="sm"
+                  className="mt-2 w-full"
+                  onClick={() => navigate(`/organizer/templates/${preset.id}`)}
+                  icon={<Sparkles size={14} aria-hidden="true" />}
+                  aria-label={`Customize ${preset.name} design`}
+                >
+                  Customize design
+                </Button>
+                <p className="rsvp-hint mt-2 text-center">
+                  Design {index + 1} of {INVITATION_PRESETS.length}
+                </p>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 export function OrganizerTemplatesPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
+  const [catalogTypeId, setCatalogTypeId] = useState('ready-made');
+  const [catalogApplyItem, setCatalogApplyItem] = useState<CatalogTemplate | null>(null);
+  const [eventId, setEventId] = useState('');
   const [themeId, setThemeId] = useState('');
   const [blocks, setBlocks] = useState<TemplateBlock[]>([{ type: 'hero', title: 'You are invited' }]);
   const [design, setDesign] = useState<InvitationDesign>(() =>
@@ -88,6 +158,12 @@ export function OrganizerTemplatesPage() {
     queryFn: listOrganizerThemes,
   });
 
+  const eventsQuery = useQuery({
+    queryKey: QUERY_KEYS.organizerEvents({ per_page: 100 }),
+    queryFn: () => listEvents({ per_page: 100 }),
+    enabled: open,
+  });
+
   const templatesQuery = useQuery({
     queryKey: QUERY_KEYS.organizerTemplates,
     queryFn: listOrganizerTemplates,
@@ -98,11 +174,14 @@ export function OrganizerTemplatesPage() {
   const myTemplates = (templatesQuery.data ?? []).filter(
     (template) => template.scope !== 'global',
   );
+  const catalogType = CATALOG_EVENT_TYPES.find((type) => type.id === catalogTypeId);
+  const catalogDesigns = catalogType ? catalogTemplatesFor(catalogType.id) : [];
 
   const createMutation = useMutation({
     mutationFn: () =>
       saveOrganizerTemplate({
         name,
+        ...(eventId ? { event_id: Number(eventId) } : {}),
         theme_id: themeId ? Number(themeId) : null,
         blocks,
         // Saving the whole design keeps the photo, framing and orientation.
@@ -112,11 +191,16 @@ export function OrganizerTemplatesPage() {
       toast.success('Template saved to your library.');
       setOpen(false);
       setName('');
+      setEventId('');
       setThemeId('');
       setBlocks([{ type: 'hero', title: 'You are invited' }]);
       setDesign(createDesignFromPreset('garden', SAMPLE_EVENT));
       setError(null);
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organizerTemplates });
+      if (eventId) {
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organizerEvent(eventId) });
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organizerEvents() });
+      }
     },
     onError: (caught) =>
       setError(toApiError(caught).errors.name?.[0] ?? toApiError(caught).message),
@@ -271,59 +355,58 @@ export function OrganizerTemplatesPage() {
         )}
       </section>
 
-      {/* ── Ready-made designs ─────────────────────────────────────── */}
+      {/* ── Catalog designs by event type ───────────────────────────── */}
       <section className="mt-6 space-y-3">
-        <div>
-          <h2 className="font-display text-lg font-bold">Ready-made designs</h2>
-          <p className="rsvp-hint mt-0.5">
-            Ten Canva-style designs come with every event. Open one to edit its text, colours, photo
-            and type, then download the finished invite — no event needed to export.
-          </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="font-display text-lg font-bold">Template designs</h2>
+            <p className="rsvp-hint mt-0.5">
+              Start with the ready-made designs, or choose an event type to preview and edit its
+              designs.
+            </p>
+          </div>
+          <Field label="Design set" className="w-full sm:max-w-xs">
+            {(ids) => (
+              <Select
+                {...ids}
+                value={catalogTypeId}
+                onChange={(event) => setCatalogTypeId(event.target.value)}
+              >
+                <option value="ready-made">Ready-made designs</option>
+                {CATALOG_EVENT_TYPES.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         </div>
 
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {INVITATION_PRESETS.map((preset, index) => {
-            const presetDesign = createDesignFromPreset(preset.id, SAMPLE_EVENT);
+        {catalogType ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="rsvp-hint">
+                {catalogType.description} · {catalogDesigns.length} editable designs
+              </p>
+              <LinkButton
+                to={`/organizer/templates/catalog?type=${catalogType.id}`}
+                size="sm"
+                variant="ghost"
+              >
+                Search all designs
+              </LinkButton>
+            </div>
 
-            return (
-              <li key={preset.id}>
-                <Card compact>
-                  <PresetPreview design={presetDesign} />
-
-                  <div className="mt-2.5 flex items-start justify-between gap-2">
-                    <h3 className="font-display font-bold">{preset.name}</h3>
-                    <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
-                      {[preset.palette.primary, preset.palette.accent, preset.palette.bg].map(
-                        (color, colorIndex) => (
-                          <span
-                            key={colorIndex}
-                            className="h-3 w-3 rounded-full border border-line"
-                            style={{ background: color }}
-                          />
-                        ),
-                      )}
-                    </span>
-                  </div>
-
-                  <p className="rsvp-hint mt-1">{preset.description}</p>
-
-                  <Button
-                    size="sm"
-                    className="mt-2 w-full"
-                    onClick={() => navigate(`/organizer/templates/${preset.id}`)}
-                    icon={<Sparkles size={14} aria-hidden="true" />}
-                    aria-label={`Customize ${preset.name} design`}
-                  >
-                    Customize design
-                  </Button>
-                  <p className="rsvp-hint mt-2 text-center">
-                    Design {index + 1} of {INVITATION_PRESETS.length}
-                  </p>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {catalogDesigns.map((item) => (
+                <TemplatePreviewCard key={item.id} item={item} onUse={setCatalogApplyItem} />
+              ))}
+            </ul>
+          </>
+        ) : (
+          <ReadyMadeDesigns />
+        )}
       </section>
 
       {/* ── Custom template builder ────────────────────────────────── */}
@@ -383,6 +466,23 @@ export function OrganizerTemplatesPage() {
                 )}
               </Field>
             </div>
+
+            <Field
+              label="Event"
+              hint="Leave this blank to save the design in your library, or pick an event to apply it immediately."
+            >
+              {(ids) => (
+                <Select {...ids} value={eventId} onChange={(event) => setEventId(event.target.value)}>
+                  <option value="">No event — library only</option>
+                  {eventsQuery.data?.items.map((event) => (
+                    <option key={event.id} value={event.id}>
+                      {event.title}
+                      {event.starts_at ? ` — ${formatDateTime(event.starts_at)}` : ''}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Starting design">
@@ -514,6 +614,11 @@ export function OrganizerTemplatesPage() {
           </div>
         </div>
       </Modal>
+
+      <CatalogApplyDialog
+        item={catalogApplyItem}
+        onClose={() => setCatalogApplyItem(null)}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

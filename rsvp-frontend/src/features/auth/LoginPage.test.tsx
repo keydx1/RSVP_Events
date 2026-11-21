@@ -73,6 +73,14 @@ describe('login page role selector', () => {
     expect(screen.queryByText(/\b(pick|choose|select)\b[^.]{0,24}\brole\b/i)).not.toBeInTheDocument();
   });
 
+  it('links to organizer registration from the login card', () => {
+    renderLogin();
+
+    const link = screen.getByRole('link', { name: /register as an organizer/i });
+    expect(link).toHaveAttribute('href', '/sign-up/organizer');
+    expect(screen.getByText(/\u20b11\/month via GCash/i)).toBeInTheDocument();
+  });
+
   it('offers a single submit button', () => {
     renderLogin();
     const submits = screen

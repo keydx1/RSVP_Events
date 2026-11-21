@@ -28,7 +28,7 @@ export function RequireAuth() {
 
 /** Requires a session with one of the allowed roles. */
 export function RequireRole({ allow }: { allow: RoleName[] }) {
-  const { status, role } = useAuth();
+  const { status, role, organizer } = useAuth();
 
   if (status === 'idle' || status === 'loading') {
     return <FullPageLoader label="Checking your permissions…" />;
@@ -41,7 +41,12 @@ export function RequireRole({ allow }: { allow: RoleName[] }) {
   // Signed in but in the wrong area: send them to their own home instead of a
   // dead end (§4.2.1).
   if (!role || !allow.includes(role)) {
-    return <Navigate to={roleHome(role)} replace />;
+    return <Navigate to={roleHome(role, organizer)} replace />;
+  }
+
+  // An expired paid month blocks the workspace until it is renewed.
+  if (role === 'organizer' && organizer?.status === 'expired') {
+    return <Navigate to="/organizer/renew" replace />;
   }
 
   return <Outlet />;
@@ -58,7 +63,7 @@ export function RequirePermission({
   permission: PermissionName;
   children: ReactNode;
 }) {
-  const { status, role, can } = useAuth();
+  const { status, role, organizer, can } = useAuth();
 
   if (status === 'idle' || status === 'loading') {
     return <FullPageLoader label="Checking your permissions…" />;
@@ -80,7 +85,7 @@ export function RequirePermission({
           Roles &amp; permissions.
         </p>
         <Link
-          to={roleHome(role)}
+          to={roleHome(role, organizer)}
           className="mt-5 inline-flex items-center rounded-[var(--radius-sm)] border border-line px-4 py-2.5 text-sm font-semibold hover:border-muted"
         >
           Back to my dashboard
@@ -94,14 +99,14 @@ export function RequirePermission({
 
 /** Keeps a signed-in user away from /login and /sign-up. */
 export function RedirectIfAuthenticated() {
-  const { status, role } = useAuth();
+  const { status, role, organizer } = useAuth();
 
   if (status === 'idle' || status === 'loading') {
     return <FullPageLoader label="Loading…" />;
   }
 
   if (status === 'authenticated') {
-    return <Navigate to={roleHome(role)} replace />;
+    return <Navigate to={roleHome(role, organizer)} replace />;
   }
 
   return <Outlet />;

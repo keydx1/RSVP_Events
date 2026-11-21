@@ -17,6 +17,14 @@ class SystemSetting extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    /** Read one setting with a fallback, e.g. SystemSetting::value('payment.gcash_number'). */
+    public static function value(string $key, mixed $default = null): mixed
+    {
+        $setting = static::where('key', $key)->first();
+
+        return $setting ? $setting->typedValue() : $default;
+    }
+
     /** Cast the stored string to the declared setting type. */
     public function typedValue(): mixed
     {

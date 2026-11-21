@@ -9,6 +9,9 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { SignUpPage } from '@/features/auth/SignUpPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
+import { OrganizerSignUpPage } from '@/features/organizer/registration/OrganizerSignUpPage';
+import { OrganizerPendingPage } from '@/features/organizer/registration/OrganizerPendingPage';
+import { OrganizerRenewPage } from '@/features/organizer/registration/OrganizerRenewPage';
 
 import { AdminDashboardPage } from '@/features/admin/DashboardPage';
 import { AdminUsersPage } from '@/features/admin/UsersPage';
@@ -22,6 +25,7 @@ import { AdminReportsPage } from '@/features/admin/ReportsPage';
 import { AdminAuditLogsPage } from '@/features/admin/AuditLogsPage';
 import { AdminAnnouncementsPage } from '@/features/admin/AnnouncementsPage';
 import { AdminSettingsPage } from '@/features/admin/SettingsPage';
+import { AdminOrganizerApplicationsPage } from '@/features/admin/OrganizerApplicationsPage';
 
 import { OrganizerDashboardPage } from '@/features/organizer/DashboardPage';
 import { MyEventsPage } from '@/features/organizer/MyEventsPage';
@@ -29,6 +33,7 @@ import { EventFormPage } from '@/features/organizer/EventFormPage';
 import { EventOverviewPage } from '@/features/organizer/EventOverviewPage';
 import { EventDesignPage } from '@/features/organizer/EventDesignPage';
 import { TemplateDesignerPage } from '@/features/organizer/TemplateDesignerPage';
+import { TemplateCatalogPage } from '@/features/organizer/TemplateCatalogPage';
 import { GuestsPage } from '@/features/organizer/GuestsPage';
 import { SeatingPage } from '@/features/organizer/SeatingPage';
 import { GuestImportPage } from '@/features/organizer/GuestImportPage';
@@ -63,6 +68,7 @@ export const router = createBrowserRouter([
       { path: '/', element: <LoginPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/sign-up', element: <SignUpPage /> },
+      { path: '/sign-up/organizer', element: <OrganizerSignUpPage /> },
     ],
   },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
@@ -96,6 +102,14 @@ export const router = createBrowserRouter([
           { path: 'reports', element: <AdminReportsPage /> },
           { path: 'audit-logs', element: <AdminAuditLogsPage /> },
           { path: 'announcements', element: <AdminAnnouncementsPage /> },
+          {
+            path: 'organizer-applications',
+            element: (
+              <RequirePermission permission="organizer.applications.manage">
+                <AdminOrganizerApplicationsPage />
+              </RequirePermission>
+            ),
+          },
           { path: 'settings', element: <AdminSettingsPage /> },
         ],
       },
@@ -247,7 +261,15 @@ export const router = createBrowserRouter([
               </RequirePermission>
             ),
           },
-          // One of the five provided designs, edited on its own (no event yet).
+          {
+            path: 'templates/catalog',
+            element: (
+              <RequirePermission permission="organizer.library.manage">
+                <TemplateCatalogPage />
+              </RequirePermission>
+            ),
+          },
+          // Every catalog and ready-made design opens in the editable designer.
           {
             path: 'templates/:presetId',
             element: (
@@ -299,6 +321,12 @@ export const router = createBrowserRouter([
       // Authenticated guests may still land on the list view above; this keeps
       // the guard available for future account-only guest screens.
       { path: '/account', element: <Navigate to="/guest/invitations" replace /> },
+
+      // Organizer registration is a state machine of its own: the applicant is
+      // a guest until a verified GCash payment activates the role, so these
+      // pages require a session but not the organizer role.
+      { path: '/organizer/pending', element: <OrganizerPendingPage /> },
+      { path: '/organizer/renew', element: <OrganizerRenewPage /> },
     ],
   },
 

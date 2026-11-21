@@ -18,12 +18,14 @@ export function useAuth() {
   const user = useAuthStore((s) => s.user);
   const role = useAuthStore((s) => s.role);
   const permissions = useAuthStore((s) => s.permissions);
+  const organizer = useAuthStore((s) => s.organizer);
   const status = useAuthStore((s) => s.status);
 
   return {
     user,
     role,
     permissions,
+    organizer,
     status,
     isAuthenticated: status === 'authenticated',
     isLoading: status === 'idle' || status === 'loading',

@@ -183,19 +183,24 @@ class InvitationController extends Controller
         $guest = $this->guest($token);
         $event = $guest->event;
 
-        if (! $event->isOver()) {
-            return ApiResponse::error('Feedback opens after the event has ended.', 422);
-        }
+        // Every guest feature is open as soon as the invitation is received, so
+        // feedback is accepted before, during and after the event.
+        $values = [
+            'rating' => $request->validated('rating'),
+            'comment' => $request->validated('comment'),
+            'would_recommend' => $request->validated('would_recommend'),
+            'submitted_at' => now(),
+        ];
 
-        $feedback = Feedback::updateOrCreate(
+        // Two taps on "submit" must not race the unique event+guest index.
+        $feedback = Feedback::query()->createOrFirst(
             ['event_id' => $event->id, 'guest_id' => $guest->id],
-            [
-                'rating' => $request->validated('rating'),
-                'comment' => $request->validated('comment'),
-                'would_recommend' => $request->validated('would_recommend'),
-                'submitted_at' => now(),
-            ]
+            $values,
         );
+
+        if (! $feedback->wasRecentlyCreated) {
+            $feedback->forceFill($values)->save();
+        }
 
         return ApiResponse::data(new FeedbackResource($feedback), 'Thank you for your feedback.');
     }
@@ -248,7 +253,15 @@ class InvitationController extends Controller
         ];
     }
 
-    /** Sidebar enable/disable rules (§4.3 rule 2) — never removal. */
+    /**
+     * Guest feature rules (§4.3 rule 2) — never removal.
+     *
+     * A received invitation is the only credential a guest needs, so access
+     * never depends on the event date or its RSVP deadline: the same seven
+     * features stay reachable before, during and after the event. Flags that
+     * depend on the guest's own data (an RSVP or a confirmed ticket) stay
+     * false until that data exists; rsvp_open / event_over are informational.
+     */
     private function permissions(Guest $guest, Event $event): array
     {
         $rsvp = $guest->rsvp;
@@ -256,12 +269,12 @@ class InvitationController extends Controller
 
         return [
             'invitation' => true,
-            'rsvp_form' => $event->isRsvpOpen(),
+            'rsvp_form' => true,
             'confirmation' => (bool) $rsvp,
-            'manage_rsvp' => (bool) $rsvp && $event->isRsvpOpen(),
+            'manage_rsvp' => (bool) $rsvp,
             'ticket' => $confirmed,
             'details' => true,
-            'feedback' => $event->isOver(),
+            'feedback' => true,
             'rsvp_open' => $event->isRsvpOpen(),
             'event_over' => $event->isOver(),
         ];

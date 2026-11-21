@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
 import {
   Users,
   CalendarRange,
@@ -9,6 +8,7 @@ import {
   Star,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { LinkButton } from '@/components/ui/Button';
 import { Card, CardHeader, StatCard } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { CardLink } from '@/components/ui/CardLink';
@@ -114,9 +114,14 @@ export function AdminDashboardPage() {
           <CardHeader
             title="Latest announcements"
             actions={
-              <Link to="/admin/announcements" className="rsvp-link text-sm font-semibold">
+              <LinkButton
+                to="/admin/announcements"
+                variant="secondary"
+                size="sm"
+                icon={<Megaphone size={14} aria-hidden="true" />}
+              >
                 Manage
-              </Link>
+              </LinkButton>
             }
           />
           {!data?.announcements.length ? (

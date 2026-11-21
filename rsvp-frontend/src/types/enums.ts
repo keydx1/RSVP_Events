@@ -42,6 +42,7 @@ export const PERMISSION_NAMES = [
   'audit.view',
   'settings.manage',
   'announcements.manage',
+  'organizer.applications.manage',
   'organizer.dashboard.view',
   'organizer.events.view',
   'organizer.events.manage',

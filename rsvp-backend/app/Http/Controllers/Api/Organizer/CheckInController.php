@@ -45,23 +45,19 @@ class CheckInController extends Controller
         }
 
         if ($ticket->checked_in_at !== null) {
-            $checkIn = CheckIn::create([
-                'event_id' => $event->id,
-                'ticket_id' => $ticket->id,
-                'guest_id' => $ticket->rsvp?->guest_id,
-                'scanned_by' => $request->user('sanctum')->id,
-                'device_info' => $device,
-                'scanned_at' => now(),
-                'result' => CheckInResult::DUPLICATE->value,
-            ]);
-
-            return ApiResponse::data([
-                'check_in' => (new CheckInResource($checkIn->load('guest')))->resolve(),
-                'attendance' => $this->attendance($event),
-            ], 'This ticket was already checked in.');
+            return $this->duplicate($request, $event, $ticket);
         }
 
-        $ticket->update(['checked_in_at' => now()]);
+        // Claim the ticket atomically. Two scanners that read the same ticket
+        // together can only flip the timestamp once, so the loser is recorded
+        // as a duplicate scan instead of a second success.
+        $claimed = Ticket::whereKey($ticket->id)->whereNull('checked_in_at')->update([
+            'checked_in_at' => now(),
+        ]);
+
+        if ($claimed === 0) {
+            return $this->duplicate($request, $event, $ticket);
+        }
 
         $checkIn = CheckIn::create([
             'event_id' => $event->id,
@@ -107,6 +103,25 @@ class CheckInController extends Controller
             'attendance' => $this->attendance($event),
             'recent' => CheckInResource::collection($recent)->resolve(),
         ]);
+    }
+
+    /** Record and answer a second scan of an already used ticket. */
+    private function duplicate(CheckInRequest $request, Event $event, Ticket $ticket)
+    {
+        $checkIn = CheckIn::create([
+            'event_id' => $event->id,
+            'ticket_id' => $ticket->id,
+            'guest_id' => $ticket->rsvp?->guest_id,
+            'scanned_by' => $request->user('sanctum')->id,
+            'device_info' => $request->validated('device_info'),
+            'scanned_at' => now(),
+            'result' => CheckInResult::DUPLICATE->value,
+        ]);
+
+        return ApiResponse::data([
+            'check_in' => (new CheckInResource($checkIn->load('guest')))->resolve(),
+            'attendance' => $this->attendance($event),
+        ], 'This ticket was already checked in.');
     }
 
     private function attendance(Event $event): array

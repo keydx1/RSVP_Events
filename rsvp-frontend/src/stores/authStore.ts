@@ -3,6 +3,7 @@ import * as authApi from '@/api/auth';
 import { resetCsrf } from '@/api/client';
 import type { PermissionName, RoleName } from '@/types/enums';
 import type { User } from '@/types/models';
+import type { OrganizerStatus } from '@/types/organizer';
 
 export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'guest';
 
@@ -10,6 +11,7 @@ interface AuthState {
   user: User | null;
   role: RoleName | null;
   permissions: PermissionName[];
+  organizer: OrganizerStatus | null;
   status: AuthStatus;
   setSession: (payload: authApi.SessionPayload) => void;
   clear: () => void;
@@ -24,17 +26,20 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   role: null,
   permissions: [],
+  organizer: null,
   status: 'idle',
 
-  setSession: ({ user, role, permissions }) =>
+  setSession: ({ user, role, permissions, organizer }) =>
     set({
       user,
       role: role.name,
       permissions: permissions ?? [],
+      organizer: organizer ?? null,
       status: 'authenticated',
     }),
 
-  clear: () => set({ user: null, role: null, permissions: [], status: 'guest' }),
+  clear: () =>
+    set({ user: null, role: null, permissions: [], organizer: null, status: 'guest' }),
 
   bootstrap: async () => {
     set({ status: 'loading' });
@@ -44,10 +49,11 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: session.user,
         role: session.role.name,
         permissions: session.permissions ?? [],
+        organizer: session.organizer ?? null,
         status: 'authenticated',
       });
     } catch {
-      set({ user: null, role: null, permissions: [], status: 'guest' });
+      set({ user: null, role: null, permissions: [], organizer: null, status: 'guest' });
     }
   },
 
@@ -57,6 +63,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       user: session.user,
       role: session.role.name,
       permissions: session.permissions ?? [],
+      organizer: session.organizer ?? null,
       status: 'authenticated',
     });
     return session.role.name;
@@ -68,6 +75,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       user: session.user,
       role: session.role.name,
       permissions: session.permissions ?? [],
+      organizer: session.organizer ?? null,
       status: 'authenticated',
     });
     return session.role.name;
@@ -78,7 +86,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       await authApi.logout();
     } finally {
       resetCsrf();
-      set({ user: null, role: null, permissions: [], status: 'guest' });
+      set({ user: null, role: null, permissions: [], organizer: null, status: 'guest' });
     }
   },
 }));

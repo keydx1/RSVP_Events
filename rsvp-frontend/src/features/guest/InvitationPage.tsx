@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { CalendarDays, ClipboardPen, MapPin, Ticket as TicketIcon } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -92,7 +91,6 @@ export function InvitationPage() {
             ) : (
               <Badge tone="mark">Awaiting your response</Badge>
             )}
-            {!permissions.rsvp_open && <Badge tone="neutral">RSVP closed</Badge>}
           </div>
 
           <div className="flex flex-wrap justify-center gap-2">
@@ -136,7 +134,6 @@ export function InvitationPage() {
             ) : (
               <Badge tone="mark">Awaiting your response</Badge>
             )}
-            {!permissions.rsvp_open && <Badge tone="neutral">RSVP closed</Badge>}
           </div>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -248,6 +245,96 @@ export function InvitationPage() {
         </Card>
       )}
 
+      {/* An attending guest gets their e-ticket inside the invitation itself;
+          every line below mirrors what they submitted on the RSVP form. */}
+      {rsvp?.status === 'confirmed' && rsvp.ticket && (
+        <Card>
+          <CardHeader
+            title="Your e-ticket"
+            description="Present this at the entrance — the details match your RSVP."
+            actions={
+              rsvp.ticket.is_checked_in ? (
+                <Badge tone="success">Checked in</Badge>
+              ) : (
+                <Badge tone="mark">Not scanned yet</Badge>
+              )
+            }
+          />
+
+          <div className="rounded-[var(--radius-lg)] border border-line p-5 text-center">
+            <p className="text-xs tracking-[0.2em] text-muted uppercase">E-ticket</p>
+            <h3 className="font-display mt-1 text-xl font-bold">{event.title}</h3>
+            <p className="rsvp-hint">
+              {formatDateTime(event.starts_at)}
+              {event.venue_name ? ` · ${event.venue_name}` : ''}
+            </p>
+
+            <p className="font-display mt-4 text-2xl font-bold tracking-[0.15em] text-primary-strong">
+              {rsvp.ticket.ticket_code}
+            </p>
+            <p className="rsvp-hint mt-1">
+              {guest.name} · {rsvp.guest_count} {rsvp.guest_count === 1 ? 'seat' : 'seats'}
+            </p>
+          </div>
+
+          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-muted">Attendee name</dt>
+              <dd className="font-semibold">{guest.name}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Seats reserved</dt>
+              <dd className="font-semibold">{rsvp.guest_count}</dd>
+            </div>
+            {rsvp.companions && rsvp.companions.length > 0 && (
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-muted">Companions</dt>
+                <dd className="space-y-1">
+                  {rsvp.companions.map((companion) => (
+                    <span key={companion.id} className="flex flex-wrap justify-between gap-2">
+                      <span className="font-semibold">{companion.name}</span>
+                      {companion.dietary_restrictions && (
+                        <span className="text-muted">{companion.dietary_restrictions}</span>
+                      )}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {rsvp.dietary_restrictions && (
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-muted">Dietary restrictions</dt>
+                <dd className="font-semibold">{rsvp.dietary_restrictions}</dd>
+              </div>
+            )}
+            {rsvp.message && (
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-muted">Your note to the organizer</dt>
+                <dd className="font-semibold">{rsvp.message}</dd>
+              </div>
+            )}
+            {seating && (
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-muted">Table and seat</dt>
+                <dd className="font-semibold">
+                  {seating.table_name ?? 'Table'} · Seat {seating.seat_number}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="mt-5">
+            <LinkButton
+              to={`/guest/${token}/ticket`}
+              variant="secondary"
+              icon={<TicketIcon size={16} aria-hidden="true" />}
+            >
+              Open full e-ticket
+            </LinkButton>
+          </div>
+        </Card>
+      )}
+
       {seating && (
         <Card>
           <CardHeader
@@ -336,18 +423,6 @@ export function InvitationPage() {
           </ul>
         </Card>
       )}
-
-      <p className="text-center text-xs text-muted">
-        Need more? See the{' '}
-        <Link to={`/guest/${token}/details`} className="rsvp-link">
-          full event details
-        </Link>{' '}
-        or open your{' '}
-        <Link to={`/guest/${token}/ticket`} className="rsvp-link">
-          e-ticket
-        </Link>
-        .
-      </p>
     </div>
   );
 }

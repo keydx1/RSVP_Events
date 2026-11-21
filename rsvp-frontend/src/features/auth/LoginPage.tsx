@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { AuthShell } from './AuthShell';
 import { useAuthCopy } from './authCopy';
 import { LoginForm } from './LoginForm';
@@ -19,9 +20,19 @@ export function LoginPage() {
       title={copy.signInTitle}
       subtitle={copy.signInSubtitle}
       cardAction={
-        <LinkButton to="/sign-up" variant="secondary" size="lg" fullWidth className="font-semibold">
-          {copy.createAccount}
-        </LinkButton>
+        <div className="space-y-3">
+          <LinkButton to="/sign-up" variant="secondary" size="lg" fullWidth className="font-semibold">
+            {copy.createAccount}
+          </LinkButton>
+
+          <p className="text-center text-sm text-muted">
+            {copy.organizerCta}{' '}
+            <Link to="/sign-up/organizer" className="rsvp-link font-semibold">
+              {copy.organizerCtaLink}
+            </Link>{' '}
+            <span className="text-xs">({copy.organizerPrice})</span>
+          </p>
+        </div>
       }
     >
       <LoginForm />

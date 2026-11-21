@@ -24,6 +24,7 @@ enum PermissionName: string
     case AUDIT_VIEW = 'audit.view';
     case SETTINGS_MANAGE = 'settings.manage';
     case ANNOUNCEMENTS_MANAGE = 'announcements.manage';
+    case ORGANIZER_APPLICATIONS_MANAGE = 'organizer.applications.manage';
 
     // Organizer workspace
     case ORGANIZER_DASHBOARD_VIEW = 'organizer.dashboard.view';
@@ -64,7 +65,8 @@ enum PermissionName: string
             self::REPORTS_VIEW,
             self::AUDIT_VIEW,
             self::SETTINGS_MANAGE,
-            self::ANNOUNCEMENTS_MANAGE => 'Administration',
+            self::ANNOUNCEMENTS_MANAGE,
+            self::ORGANIZER_APPLICATIONS_MANAGE => 'Administration',
 
             self::ORGANIZER_DASHBOARD_VIEW,
             self::ORGANIZER_EVENTS_VIEW,
@@ -101,6 +103,7 @@ enum PermissionName: string
             self::AUDIT_VIEW => 'View audit logs',
             self::SETTINGS_MANAGE => 'Manage system settings',
             self::ANNOUNCEMENTS_MANAGE => 'Manage announcements',
+            self::ORGANIZER_APPLICATIONS_MANAGE => 'Review organizer applications and payments',
 
             self::ORGANIZER_DASHBOARD_VIEW => 'View organizer dashboard',
             self::ORGANIZER_EVENTS_VIEW => 'View own events',

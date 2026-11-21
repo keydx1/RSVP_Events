@@ -54,6 +54,14 @@ class GuestRsvpTest extends TestCase
         $this->assertNotNull($response->json('data.ticket.ticket_code'));
         $this->assertDatabaseHas('rsvps', ['guest_id' => $guest->id, 'status' => 'confirmed', 'guest_count' => 2]);
         $this->assertDatabaseHas('tickets', ['event_id' => $guest->event_id]);
+
+        // The invitation link itself carries the ticket + QR once confirmed.
+        $this->getJson("/api/invitations/{$guest->invitation_token}")
+            ->assertOk()
+            ->assertJsonPath('data.rsvp.status', 'confirmed')
+            ->assertJsonPath('data.rsvp.guest_count', 2)
+            ->assertJsonPath('data.rsvp.ticket.ticket_code', $response->json('data.ticket.ticket_code'))
+            ->assertJsonPath('data.rsvp.ticket.qr_payload', $response->json('data.ticket.qr_payload'));
     }
 
     /** §11.2 test 10 — a second RSVP updates the first row, it never creates another */
@@ -98,13 +106,37 @@ class GuestRsvpTest extends TestCase
         ])->assertStatus(422)->assertJsonStructure(['errors' => ['guest_count']]);
     }
 
-    public function test_rsvp_is_closed_after_the_deadline(): void
+    public function test_rsvp_is_still_accepted_after_the_deadline(): void
     {
         $event = Event::factory()->create(['rsvp_deadline' => now()->subDay()]);
         $guest = Guest::factory()->create(['event_id' => $event->id]);
 
         $this->postJson("/api/invitations/{$guest->invitation_token}/rsvp", ['status' => 'confirmed'])
-            ->assertStatus(422);
+            ->assertOk()
+            ->assertJsonPath('data.rsvp.status', 'confirmed');
+    }
+
+    /**
+     * A received invitation is the credential: past events and imminent
+     * events keep every guest feature reachable.
+     */
+    public function test_a_past_event_keeps_the_guest_features_available(): void
+    {
+        $event = Event::factory()->past()->create(['status' => 'completed']);
+        $guest = Guest::factory()->create(['event_id' => $event->id]);
+
+        $this->getJson("/api/invitations/{$guest->invitation_token}")
+            ->assertOk()
+            ->assertJsonPath('data.permissions.invitation', true)
+            ->assertJsonPath('data.permissions.rsvp_form', true)
+            ->assertJsonPath('data.permissions.details', true)
+            ->assertJsonPath('data.permissions.feedback', true)
+            ->assertJsonPath('data.permissions.event_over', true);
+
+        $this->postJson("/api/invitations/{$guest->invitation_token}/rsvp", ['status' => 'confirmed'])
+            ->assertOk();
+
+        $this->getJson("/api/invitations/{$guest->invitation_token}/ticket")->assertOk();
     }
 
     /** G3 */
@@ -175,13 +207,14 @@ class GuestRsvpTest extends TestCase
             ->assertJsonPath('data.capacity_remaining', 10);
     }
 
-    /** G7 */
-    public function test_feedback_is_refused_before_the_event_is_over(): void
+    /** G7 — every guest feature is open once the invitation is received. */
+    public function test_feedback_is_accepted_before_the_event_is_over(): void
     {
         [, $guest] = $this->invitation();
 
         $this->postJson("/api/invitations/{$guest->invitation_token}/feedback", ['rating' => 5])
-            ->assertStatus(422);
+            ->assertOk()
+            ->assertJsonPath('data.rating', 5);
     }
 
     public function test_feedback_is_accepted_after_the_event_and_stored_once(): void
@@ -207,5 +240,38 @@ class GuestRsvpTest extends TestCase
 
         $this->postJson("/api/invitations/{$guest->invitation_token}/feedback", ['rating' => 9])
             ->assertStatus(422)->assertJsonStructure(['errors' => ['rating']]);
+    }
+
+    /**
+     * The RSVP submit and the ticket screen can load together; both must end
+     * up on the same ticket instead of issuing two.
+     */
+    public function test_a_ticket_is_issued_once_per_rsvp(): void
+    {
+        [, $guest] = $this->invitation();
+        $url = "/api/invitations/{$guest->invitation_token}";
+
+        $this->postJson("{$url}/rsvp", ['status' => 'confirmed'])->assertOk();
+        $this->getJson("{$url}/ticket")->assertOk();
+        $this->getJson("{$url}/ticket")->assertOk();
+
+        $this->assertSame(1, \App\Models\Ticket::where('event_id', $guest->event_id)->count());
+    }
+
+    /**
+     * A packed venue shares one IP. The guest limit is per invitation token,
+     * so exhausting one link never answers 429 to the guest next to them.
+     */
+    public function test_guest_throttling_is_per_invitation_not_shared_by_ip(): void
+    {
+        [$event, $first] = $this->invitation();
+        $second = Guest::factory()->create(['event_id' => $event->id]);
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson("/api/invitations/{$first->invitation_token}")->assertOk();
+        }
+
+        $this->getJson("/api/invitations/{$first->invitation_token}")->assertStatus(429);
+        $this->getJson("/api/invitations/{$second->invitation_token}")->assertOk();
     }
 }

@@ -28,7 +28,17 @@ class MediaController extends Controller
         $disk = Storage::disk('public');
         abort_unless($disk->exists($path), 404);
 
-        return response()->file($disk->path($path), [
+        // Resolve both sides so a symlink or odd filename can never escape the
+        // public disk's upload area.
+        $root = realpath($disk->path(''));
+        $absolute = realpath($disk->path($path));
+        abort_unless(
+            $root !== false && $absolute !== false
+                && str_starts_with($absolute, $root.DIRECTORY_SEPARATOR),
+            404,
+        );
+
+        return response()->file($absolute, [
             'Cache-Control' => 'public, max-age=86400',
             // The designer exports the canvas with html-to-image, which fetches
             // each <img> to inline it. A public image can be read cross-origin.

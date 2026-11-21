@@ -20,6 +20,9 @@ class RsvpService
     /**
      * Create or update the single RSVP for a guest (§G2/G4, unique event+guest).
      *
+     * There is no deadline or event-status gate here: access to the guest
+     * features is granted by the invitation itself.
+     *
      * Companions are part of the party: when the guest submits names, the seat
      * count is derived from that list (1 + companions) instead of trusting a
      * separate `guest_count`, so the dashboard, capacity check and seating all
@@ -29,12 +32,8 @@ class RsvpService
     {
         $event = $guest->event;
 
-        if (! $event->isRsvpOpen()) {
-            throw ValidationException::withMessages([
-                'status' => ['RSVP is closed for this event.'],
-            ]);
-        }
-
+        // An invitation stays usable after the deadline and after the event:
+        // guests can still answer or update their response from their link.
         $status = RsvpStatus::from($data['status']);
         $limit = $event->companionLimitFor($guest);
 
@@ -86,6 +85,11 @@ class RsvpService
         }
 
         return DB::transaction(function () use ($guest, $event, $status, $requested, $data, $companions) {
+            // Serialise this guest's own submissions. A double click, a retry or
+            // two tabs answering together must update the same RSVP instead of
+            // racing the unique event+guest index into a 500.
+            Guest::whereKey($guest->id)->lockForUpdate()->first();
+
             $existing = Rsvp::where('event_id', $event->id)->where('guest_id', $guest->id)->first();
 
             if ($status->consumesCapacity()) {
@@ -114,13 +118,16 @@ class RsvpService
             }
 
             return $rsvp->fresh(['guest', 'ticket', 'companions']);
-        });
+        }, 3); // Retry the whole answer if MySQL reports a deadlock.
     }
 
     /** Cancel (delete) an RSVP when the event has not started (§G4). */
     public function cancel(Guest $guest): void
     {
         DB::transaction(function () use ($guest) {
+            // Same row lock as submit(): a cancel cannot race an answer.
+            Guest::whereKey($guest->id)->lockForUpdate()->first();
+
             $rsvp = Rsvp::where('event_id', $guest->event_id)->where('guest_id', $guest->id)->first();
 
             if (! $rsvp) {
@@ -130,7 +137,7 @@ class RsvpService
             $guest->companions()->delete();
             $rsvp->ticket?->delete();
             $rsvp->delete();
-        });
+        }, 3);
     }
 
     /**

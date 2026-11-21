@@ -6,8 +6,9 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
+import { ErrorState, Skeleton } from '@/components/ui/States';
 import { useInvitation } from './useInvitation';
+import { RsvpForm } from './RsvpForm';
 import { cancelRsvp } from '@/api/invitations';
 import { toApiError } from '@/api/client';
 import { QUERY_KEYS } from '@/lib/constants';
@@ -47,16 +48,12 @@ export function ManageRsvpPage() {
 
   const { rsvp, permissions, event } = data;
 
+  // No response yet: the page is still usable — it becomes the RSVP form, so a
+  // guest with an invitation is never stopped by a locked feature.
   if (!rsvp) {
     return (
       <div className="mx-auto max-w-[var(--content-narrow)]">
-        <Card>
-          <EmptyState
-            title="There is no RSVP to manage"
-            description="Send your response first and you will be able to change or cancel it here."
-            action={<LinkButton to={`/guest/${token}/rsvp`}>Go to the RSVP form</LinkButton>}
-          />
-        </Card>
+        <RsvpForm />
       </div>
     );
   }

@@ -12,6 +12,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\OrganizerRegistrationService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +23,10 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function __construct(private AuditService $audit) {}
+    public function __construct(
+        private AuditService $audit,
+        private OrganizerRegistrationService $organizerRegistrations,
+    ) {}
 
     /**
      * POST /api/register — gmail + strong password. Self-service sign-ups are
@@ -101,6 +105,7 @@ class AuthController extends Controller
             'user' => (new UserResource($user->load('role')))->resolve(),
             'role' => ['name' => $user->roleName()],
             'permissions' => $user->permissionNames(),
+            'organizer' => $this->organizerRegistrations->organizerStatus($user),
         ]);
     }
 
@@ -141,6 +146,7 @@ class AuthController extends Controller
             'user' => (new UserResource($user))->resolve(),
             'role' => ['name' => $user->roleName()],
             'permissions' => $user->permissionNames(),
+            'organizer' => $this->organizerRegistrations->organizerStatus($user),
         ];
     }
 }

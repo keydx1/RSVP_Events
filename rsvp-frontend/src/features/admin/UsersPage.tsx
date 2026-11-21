@@ -188,10 +188,16 @@ export function AdminUsersPage() {
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="Delete this user?"
-        message={`${pendingDelete?.name ?? ''} will lose access immediately. This cannot be undone.`}
+        message={
+          pendingDelete
+            ? `${pendingDelete.name} — they will lose access immediately. This cannot be undone.`
+            : 'They will lose access immediately. This cannot be undone.'
+        }
         confirmLabel="Delete user"
         loading={deleteMutation.isPending}
-        typedConfirmation={pendingDelete?.name}
+        // Typing "delete" is deliberate friction: the row action can be hit by
+        // accident, and deleting an account cannot be undone.
+        typedConfirmation="delete"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}
       />

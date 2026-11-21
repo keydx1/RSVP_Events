@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertTriangle } from 'lucide-react';
 import { AuthShell } from './AuthShell';
+import { BackLink } from '@/components/ui/BackLink';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
@@ -70,6 +71,10 @@ export function SignUpPage() {
         </>
       }
     >
+      <div className="mb-4 flex justify-end">
+        <BackLink to="/login">Back to sign in</BackLink>
+      </div>
+
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {formError && (
           <div

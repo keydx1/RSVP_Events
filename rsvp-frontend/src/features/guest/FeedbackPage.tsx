@@ -67,21 +67,7 @@ export function FeedbackPage() {
     return <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />;
   }
 
-  const { event, permissions } = data;
-
-  // Disabled until the event is over — the sidebar mirrors this rule.
-  if (!permissions.feedback) {
-    return (
-      <div className="mx-auto max-w-[var(--content-narrow)]">
-        <Card>
-          <EmptyState
-            title="Feedback opens after the event"
-            description={`${event.title} has not finished yet. Come back afterwards to share your thoughts.`}
-          />
-        </Card>
-      </div>
-    );
-  }
+  const { event } = data;
 
   if (submitted) {
     return (

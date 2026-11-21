@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -54,8 +54,18 @@ import {
   SAMPLE_EVENT,
   createDesignFromPreset,
   findPreset,
-  presetLabel,
 } from '@/features/invitation/presets';
+import {
+  CATALOG_TEMPLATES,
+  catalogPreviewEvent,
+  findCatalogTemplate,
+} from '@/features/invitation/catalog';
+import {
+  isCatalogId,
+  resolveStarter,
+  starterLabel,
+} from '@/features/invitation/templateRegistry';
+import { designFromTemplate } from '@/features/invitation/designFromTemplate';
 import {
   getEvent,
   listEvents,
@@ -119,11 +129,14 @@ export function TemplateDesignerPage() {
   const { id, presetId } = useParams<{ id: string; presetId: string }>();
   const navigate = useNavigate();
   const eventId = id ?? '';
-  // Template mode edits one of the five provided designs on its own — no event
-  // is needed — so it can be customised and downloaded straight from Templates.
+  // Template mode edits a provided design on its own — no event is needed — so
+  // it can be customised and downloaded straight from Templates.
   const isTemplateMode = Boolean(presetId) && !id;
   const [searchParams] = useSearchParams();
   const requestedPreset = searchParams.get('preset');
+  // Only an explicit ?orientation=… overrides the design's own layout, so a
+  // landscape catalog artwork is never forced into a portrait frame.
+  const hasRequestedOrientation = searchParams.has('orientation');
   const requestedOrientation: InvitationOrientation =
     searchParams.get('orientation') === 'landscape' ? 'landscape' : 'portrait';
   const queryClient = useQueryClient();
@@ -186,7 +199,14 @@ export function TemplateDesignerPage() {
     ? savedTemplatesQuery.data?.find((template) => template.id === savedTemplateId)
     : undefined;
 
-  const event = isTemplateMode ? SAMPLE_EVENT : eventQuery.data;
+  // A catalog design previews with its own sample headline and venue; the 10
+  // legacy presets and saved templates keep the neutral library sample.
+  const catalogItem = findCatalogTemplate(presetId);
+  const previewEvent = useMemo(
+    () => (catalogItem ? catalogPreviewEvent(catalogItem) : SAMPLE_EVENT),
+    [catalogItem],
+  );
+  const event = isTemplateMode ? previewEvent : eventQuery.data;
 
   // Opening another design (or moving from a template to an event) rebuilds
   // the canvas from the new source instead of keeping the previous draft.
@@ -208,34 +228,31 @@ export function TemplateDesignerPage() {
       if (savedTemplateId) {
         if (!savedTemplate) return; // library still loading
 
-        const base = createDesignFromPreset(savedTemplate.design?.preset ?? 'garden', event);
-        const saved = savedTemplate.design;
-
-        setDesign({
-          ...base,
-          ...(saved ?? {}),
-          palette: { ...base.palette, ...(saved?.palette ?? {}) },
-          orientation: saved?.orientation ?? savedTemplate.orientation ?? 'portrait',
-          photo: saved?.photo ?? null,
-        });
+        setDesign(designFromTemplate(savedTemplate));
         setTemplateName(savedTemplate.name);
         return;
       }
 
-      const picked = INVITATION_PRESETS.some((preset) => preset.id === presetId)
-        ? (presetId ?? 'garden')
-        : 'garden';
+      const picked =
+        isCatalogId(presetId) || INVITATION_PRESETS.some((preset) => preset.id === presetId)
+          ? (presetId ?? 'garden')
+          : 'garden';
       // The gallery's orientation toggle arrives as ?orientation=…
-      setDesign({ ...createDesignFromPreset(picked, event), orientation: requestedOrientation });
+      const starter = resolveStarter(picked, event);
+      setDesign(
+        hasRequestedOrientation ? { ...starter, orientation: requestedOrientation } : starter,
+      );
       return;
     }
 
-    const picked = INVITATION_PRESETS.some((preset) => preset.id === requestedPreset)
-      ? requestedPreset
-      : null;
+    const picked =
+      isCatalogId(requestedPreset) ||
+      INVITATION_PRESETS.some((preset) => preset.id === requestedPreset)
+        ? requestedPreset
+        : null;
     setDesign(
       picked
-        ? createDesignFromPreset(picked, event)
+        ? resolveStarter(picked, event)
         : (event.template?.design ?? createDesignFromPreset('garden', event)),
     );
   }, [
@@ -243,6 +260,7 @@ export function TemplateDesignerPage() {
     design,
     requestedPreset,
     requestedOrientation,
+    hasRequestedOrientation,
     isTemplateMode,
     presetId,
     savedTemplateId,
@@ -265,7 +283,7 @@ export function TemplateDesignerPage() {
           : undefined;
 
       return saveOrganizerTemplate({
-        name: `${event.title} · ${presetLabel(design.preset)}`,
+        name: `${event.title} · ${starterLabel(design.preset)}`,
         design,
         event_id: Number(eventId),
         theme_id: event.theme_id,
@@ -311,13 +329,26 @@ export function TemplateDesignerPage() {
           ? target.template.id
           : undefined;
 
+      // A catalog design previews with sample copy. Applying it must swap the
+      // sample headline for the real event title, even when it was saved to the
+      // library first and still carries the sample line.
+      const catalogStarter = findCatalogTemplate(design.preset);
+      const targetDesign =
+        catalogStarter && design.headline === catalogStarter.sample.headline
+          ? {
+              ...design,
+              headline: target.title.trim() || design.headline,
+              message: target.description?.trim().slice(0, 320) || design.message,
+            }
+          : design;
+
       return saveOrganizerTemplate({
-        design,
+        design: targetDesign,
         event_id: target.id,
         ...(savedTemplateId
           ? { template_id: savedTemplateId }
           : {
-              name: `${target.title} · ${presetLabel(design.preset)}`,
+              name: `${target.title} · ${starterLabel(design.preset)}`,
               theme_id: target.theme_id,
               ...(editableTemplate ? { template_id: editableTemplate } : {}),
             }),
@@ -967,6 +998,23 @@ export function TemplateDesignerPage() {
     return <ErrorState title="Event not found" onRetry={() => void eventQuery.refetch()} />;
   }
 
+  const currentCatalogItem = findCatalogTemplate(design.preset);
+  // Back returns to where the design was opened: the catalog's own event-type
+  // section (wedding, birthday, …) for a catalog design, the library for a
+  // ready-made or saved design, or the event's theme & template page.
+  const backCatalogType = isCatalogId(presetId)
+    ? (catalogItem?.eventType ?? currentCatalogItem?.eventType)
+    : undefined;
+  const backHref = isTemplateMode
+    ? backCatalogType
+      ? `/organizer/templates/catalog?type=${backCatalogType}`
+      : '/organizer/templates'
+    : `/organizer/events/${eventId}/design`;
+  const backLabel = backCatalogType
+    ? 'Back to template catalog'
+    : isTemplateMode
+      ? 'Back to templates'
+      : 'Back to theme & template';
   const canUndo = undoStack.current.length > 0;
   const canRedo = redoStack.current.length > 0;
   const selectionLabel = selectedTextField
@@ -987,19 +1035,18 @@ export function TemplateDesignerPage() {
         title={isTemplateMode ? 'Edit invitation design' : 'Invitation designer'}
         description={
           isTemplateMode
-            ? `Customise ${presetLabel(design.preset)} — add a photo, switch portrait/landscape, edit the text, then save or download it.`
+            ? `Customise ${starterLabel(design.preset)} — add a photo, switch portrait/landscape, edit the text, then save or download it.${catalogItem ? ' The headline, tagline and venue shown are sample details until you apply the design.' : ''}`
             : 'Pick a design, add a photo, choose portrait or landscape, make it yours, then save and apply it to the event.'
         }
         breadcrumb={
-          <BackLink to={isTemplateMode ? '/organizer/templates' : `/organizer/events/${eventId}`}>
-            {isTemplateMode ? 'Back to templates' : 'Back to event'}
-          </BackLink>
+          <BackLink to={backHref}>{backLabel}</BackLink>
         }
         actions={
           <>
+            {catalogItem && <Badge tone="mark">Sample details</Badge>}
             <Badge tone={isTemplateMode ? 'info' : event.template?.design ? 'success' : 'neutral'}>
               {isTemplateMode
-                ? savedTemplate?.name ?? presetLabel(design.preset)
+                ? savedTemplate?.name ?? starterLabel(design.preset)
                 : event.template?.design
                   ? 'Design applied'
                   : 'Not applied yet'}
@@ -1044,13 +1091,13 @@ export function TemplateDesignerPage() {
               ? 'Preview mode — exactly what guests receive.'
               : 'Click any text, the photo or the background — then drag, stretch or delete it.'
           }
-          actions={<Badge tone="info">{presetLabel(design.preset)}</Badge>}
+          actions={<Badge tone="info">{starterLabel(design.preset)}</Badge>}
         />
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-line bg-bg p-1.5">
           <div className="flex flex-wrap items-center gap-1">
             <LinkButton
-              to={isTemplateMode ? '/organizer/templates' : `/organizer/events/${eventId}`}
+              to={backHref}
               size="sm"
               variant="ghost"
               icon={<ChevronLeft size={14} aria-hidden="true" />}
@@ -1122,7 +1169,7 @@ export function TemplateDesignerPage() {
               variant="ghost"
               onClick={() => {
                 if (!event || !design) return;
-                replaceDesign(createDesignFromPreset(design.preset, event));
+                replaceDesign(resolveStarter(design.preset, event));
                 setSelectedElementId(null);
                 setSelectedTextField(null);
                 setSelectedPhoto(false);
@@ -1423,8 +1470,25 @@ export function TemplateDesignerPage() {
             <CardHeader
               compact
               title="1. Choose a design"
-              description="Ten layouts — picking one keeps your wording."
+              description="Ten quick-start layouts — picking one keeps your wording."
             />
+            {currentCatalogItem && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-line bg-surface p-2">
+                <div className="min-w-0">
+                  <Badge tone="mark">Catalog design</Badge>
+                  <p className="mt-1 truncate text-sm font-semibold" title={currentCatalogItem.name}>
+                    {currentCatalogItem.name}
+                  </p>
+                </div>
+                <LinkButton
+                  to={`/organizer/templates/catalog?type=${currentCatalogItem.eventType}`}
+                  size="sm"
+                  variant="ghost"
+                >
+                  View event type
+                </LinkButton>
+              </div>
+            )}
             <ul className="grid grid-cols-2 gap-2 xl:grid-cols-3">
               {INVITATION_PRESETS.map((preset) => {
                 const active = design.preset === preset.id;
@@ -1468,6 +1532,15 @@ export function TemplateDesignerPage() {
                 );
               })}
             </ul>
+            <LinkButton
+              to="/organizer/templates/catalog"
+              variant="secondary"
+              fullWidth
+              className="mt-3"
+              icon={<Sparkles size={15} aria-hidden="true" />}
+            >
+              Browse all {CATALOG_TEMPLATES.length} designs →
+            </LinkButton>
           </Card>
 
           <Card compact>
@@ -2200,7 +2273,7 @@ export function TemplateDesignerPage() {
                       {...ids}
                       value={templateName}
                       maxLength={120}
-                      placeholder={`${presetLabel(design.preset)} design`}
+                      placeholder={`${starterLabel(design.preset)} design`}
                       onChange={(inputEvent) => setTemplateName(inputEvent.target.value)}
                     />
                   )}

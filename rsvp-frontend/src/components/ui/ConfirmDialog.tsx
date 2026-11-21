@@ -64,6 +64,7 @@ export function ConfirmDialog({
         <div className="mt-4">
           <Field
             label={`Type "${typedConfirmation}" to continue`}
+            hint="Lower case, exactly as shown."
             error={typed.length > 0 && blockSubmit ? 'Text does not match.' : null}
           >
             {(ids) => (
@@ -72,6 +73,9 @@ export function ConfirmDialog({
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
                 autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={typedConfirmation}
               />
             )}
           </Field>

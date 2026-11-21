@@ -15,6 +15,7 @@ import { EventBanner, bannerFromEvent } from '@/features/invitation/EventBanner'
 import { BannerEditor } from './BannerEditor';
 import { PlusOneCard } from './PlusOneCard';
 import { designFromTemplate } from '@/features/invitation/designFromTemplate';
+import { findCatalogTemplate } from '@/features/invitation/catalog';
 import { SAMPLE_EVENT, createDesignFromPreset } from '@/features/invitation/presets';
 import {
   getEvent,
@@ -26,6 +27,7 @@ import {
 import { toApiError } from '@/api/client';
 import { QUERY_KEYS } from '@/lib/constants';
 import { toast } from '@/stores/toastStore';
+import type { Template } from '@/types/models';
 
 /**
  * "Theme & template" for one event.
@@ -92,8 +94,30 @@ export function EventDesignPage() {
   });
 
   const applyTemplateMutation = useMutation({
-    mutationFn: (templateId: number) =>
-      saveOrganizerTemplate({ template_id: templateId, event_id: Number(eventId) }),
+    mutationFn: (template: Template) => {
+      const target = eventQuery.data;
+      if (!target) throw new Error('Event is not ready yet.');
+
+      const design = designFromTemplate(template);
+      const catalog = findCatalogTemplate(design.preset);
+
+      // A catalog design saved to the library may still carry its sample
+      // headline. Rebuild an event-specific copy instead of applying the
+      // sample name to this event.
+      if (catalog && design.headline === catalog.sample.headline) {
+        return saveOrganizerTemplate({
+          name: catalog.name,
+          design: {
+            ...design,
+            headline: target.title.trim() || design.headline,
+            message: target.description?.trim().slice(0, 320) || design.message,
+          },
+          event_id: target.id,
+        });
+      }
+
+      return saveOrganizerTemplate({ template_id: template.id, event_id: target.id });
+    },
     onSuccess: () => {
       toast.success('Template applied to this event.');
       void invalidate();
@@ -321,7 +345,7 @@ export function EventDesignPage() {
                             variant="secondary"
                             className="flex-1"
                             loading={applyTemplateMutation.isPending}
-                            onClick={() => applyTemplateMutation.mutate(template.id)}
+                            onClick={() => applyTemplateMutation.mutate(template)}
                           >
                             Apply
                           </Button>

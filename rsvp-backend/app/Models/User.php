@@ -30,6 +30,7 @@ class User extends Authenticatable
         'phone',
         'avatar_path',
         'status',
+        'organizer_until',
         'last_login_at',
     ];
 
@@ -53,6 +54,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'organizer_until' => 'datetime',
             'last_login_at' => 'datetime',
         ];
     }
@@ -81,6 +83,22 @@ class User extends Authenticatable
     {
         return $this->hasMany(Guest::class);
     }
+
+    public function organizerApplications(): HasMany
+    {
+        return $this->hasMany(OrganizerApplication::class);
+    }
+
+    public function organizerSubscriptions(): HasMany
+    {
+        return $this->hasMany(OrganizerSubscription::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
 
     public function roleName(): ?string
     {

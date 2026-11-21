@@ -432,6 +432,8 @@ export async function importGuests(
 
 export interface SendInvitationsResult {
   sent: number;
+  /** True when more links exist than this response carries. */
+  truncated?: boolean;
   invitations: Array<{ guest_id: number; name: string; email: string | null; token: string; url: string }>;
 }
 

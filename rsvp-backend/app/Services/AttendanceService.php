@@ -25,24 +25,32 @@ class AttendanceService
             ? max(0, min(20, (int) ($data['companion_count'] ?? 0)))
             : 0;
 
-        $response = AttendanceResponse::updateOrCreate(
+        $values = [
+            'guest_id' => $guest?->id,
+            'template_id' => $event->template_id,
+            'attendee_name' => $name,
+            'status' => $status,
+            'companion_count' => $companionCount,
+            // Only a "cannot attend" answer carries a reason.
+            'reason' => $status === 'not_attending'
+                ? (trim((string) ($data['reason'] ?? '')) ?: null)
+                : null,
+            'submitted_at' => now(),
+        ];
+
+        // Two taps from the same person must not race the unique event+name
+        // index: the second one updates the row the first one created.
+        $response = AttendanceResponse::query()->createOrFirst(
             [
                 'event_id' => $event->id,
                 'name_key' => $this->nameKey($name),
             ],
-            [
-                'guest_id' => $guest?->id,
-                'template_id' => $event->template_id,
-                'attendee_name' => $name,
-                'status' => $status,
-                'companion_count' => $companionCount,
-                // Only a "cannot attend" answer carries a reason.
-                'reason' => $status === 'not_attending'
-                    ? (trim((string) ($data['reason'] ?? '')) ?: null)
-                    : null,
-                'submitted_at' => now(),
-            ],
+            $values,
         );
+
+        if (! $response->wasRecentlyCreated) {
+            $response->forceFill($values)->save();
+        }
 
         return $response->load('guest');
     }

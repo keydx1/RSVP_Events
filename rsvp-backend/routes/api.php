@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\OrganizerRegistrationController;
+use App\Http\Controllers\Api\PaymentWebhookController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -37,11 +39,33 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middle
 // cannot carry a bearer token, and the files are already shown to every guest.
 Route::get('/media/{path}', MediaController::class)
     ->where('path', '.*')
-    ->middleware('throttle:120,1,media');
+    // Invitation photos are loaded by every guest; a packed venue can share a
+    // single IP, so the bucket is sized for a full event rather than one person.
+    ->middleware('throttle:2400,1,media');
+
+
+/*
+| Organizer registration — public because the account does not exist yet.
+| Every route learns the application from its opaque 64-character token, and
+| the organizer role is only granted later by the activation service.
+*/
+Route::middleware('throttle:12,1,organizer-register')->group(function () {
+    Route::post('organizer-applications', [OrganizerRegistrationController::class, 'store']);
+    Route::get('organizer-applications/{token}/status', [OrganizerRegistrationController::class, 'status']);
+    Route::post('organizer-applications/{token}/proof', [OrganizerRegistrationController::class, 'uploadProof']);
+    Route::post('organizer-applications/{token}/checkout', [OrganizerRegistrationController::class, 'checkout']);
+});
+
+// PayMongo webhook — stateless, no session; the signature is the credential.
+Route::post('webhooks/paymongo', PaymentWebhookController::class)
+    ->middleware('throttle:120,1,paymongo-webhook');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Fallback for the pending page after a browser refresh clears its token.
+    Route::get('organizer-applications/status', [OrganizerRegistrationController::class, 'myStatus']);
 });
 
 require __DIR__.'/api/admin.php';

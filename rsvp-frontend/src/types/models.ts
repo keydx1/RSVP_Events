@@ -26,6 +26,8 @@ export interface User {
   phone: string | null;
   avatar_path: string | null;
   status: UserStatus;
+  /** End of the paid organizer month; set only for subscription organizers. */
+  organizer_until?: string | null;
   role_id: number | null;
   role: Role | null;
   email_verified_at: string | null;
@@ -542,7 +544,7 @@ export interface SeatingState {
   overview: SeatingOverview;
 }
 
-/** Guest portal permissions — drives the sidebar's enable/disable rules (§4.3). */
+/** Guest portal permissions — describe what data each guest feature has (§4.3). */
 export interface GuestPermissions {
   invitation: boolean;
   rsvp_form: boolean;

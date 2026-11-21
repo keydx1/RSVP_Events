@@ -4,10 +4,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { BackLink } from '@/components/ui/BackLink';
+import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Button, LinkButton } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { PasswordField } from '@/components/ui/PasswordField';
@@ -164,7 +164,15 @@ export function AdminUserFormPage() {
             : 'The account is created active and can sign in immediately.'
         }
         actions={
-          <BackLink to="/admin/users">Back to users</BackLink>
+          <LinkButton
+            to="/admin/users"
+            variant="secondary"
+            size="sm"
+            icon={<ArrowLeft size={15} aria-hidden="true" />}
+            className="shadow-[var(--shadow-sm)] hover:bg-primary-tint hover:border-primary-strong/40 hover:text-primary-strong"
+          >
+            Back to users
+          </LinkButton>
         }
       />
 

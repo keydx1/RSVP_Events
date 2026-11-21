@@ -24,7 +24,12 @@ export const QUERY_KEYS = {
   adminAuditLogs: (params?: unknown) => ['admin', 'audit-logs', params] as const,
   adminSettings: (group?: string) => ['admin', 'settings', group] as const,
   adminAnnouncements: (params?: unknown) => ['admin', 'announcements', params] as const,
+  adminOrganizerApplications: (params?: unknown) =>
+    ['admin', 'organizer-applications', params] as const,
   organizerDashboard: ['organizer', 'dashboard'] as const,
+  organizerSubscription: ['organizer', 'subscription'] as const,
+  organizerApplication: (token: string | null) =>
+    ['organizer', 'application', token ?? 'mine'] as const,
   organizerEvents: (params?: unknown) => ['organizer', 'events', params] as const,
   organizerEvent: (id: number | string) => ['organizer', 'event', String(id)] as const,
   organizerGuests: (id: number | string, params?: unknown) =>

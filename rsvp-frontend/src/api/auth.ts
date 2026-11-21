@@ -2,11 +2,13 @@ import { api, ensureCsrf } from './client';
 import type { ApiEnvelope } from '@/types/api';
 import type { PermissionName, RoleName } from '@/types/enums';
 import type { User } from '@/types/models';
+import type { OrganizerStatus } from '@/types/organizer';
 
 export interface SessionPayload {
   user: User;
   role: { name: RoleName };
   permissions: PermissionName[];
+  organizer?: OrganizerStatus;
 }
 
 export interface LoginPayload {
