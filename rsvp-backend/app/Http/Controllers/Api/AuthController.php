@@ -64,7 +64,7 @@ class AuthController extends Controller
         // Anti-enumeration: one generic message for both wrong email and wrong password.
         if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['These credentials do not match our records.'],
+                'email' => ['Incorrect email or password.'],
             ]);
         }
 

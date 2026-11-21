@@ -501,7 +501,7 @@
   }
 
   /*
-   * The loading screen's progress cue: the RSVPEvent wordmark fades in and out.
+   * The loading screen's progress cue: the RSVP Event wordmark fades in and out.
    * The text is the indicator — there is no spinner circle on that screen.
    */
   .rsvp-loading-wordmark {

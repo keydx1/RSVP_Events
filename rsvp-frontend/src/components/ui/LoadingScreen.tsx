@@ -1,7 +1,7 @@
 import { BrandMark, BrandWordmark } from '@/components/layout/Brand';
 
 /**
- * Full-page loading state: the system mark, the status line, then the RSVPEvent
+ * Full-page loading state: the system mark, the status line, then the RSVP Event
  * wordmark. The wordmark itself is the progress indicator — it pulses — so the
  * screen never shows a separate spinner circle. It keeps the same green + ink
  * split as the brand in the role sidebars.

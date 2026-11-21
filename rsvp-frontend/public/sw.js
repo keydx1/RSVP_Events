@@ -1,5 +1,5 @@
 /*
- * RSVPEvent service worker.
+ * RSVP Event service worker.
  *
  * The app is an SPA, so its routes need an offline shell. Two rules keep that
  * safe:
@@ -106,7 +106,7 @@ async function networkFirstShell(request) {
     const cached = await caches.match('/index.html');
     if (cached) return cached;
 
-    return new Response('Offline. Reconnect to load RSVPEvent.', {
+    return new Response('Offline. Reconnect to load RSVP Event.', {
       status: 503,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });

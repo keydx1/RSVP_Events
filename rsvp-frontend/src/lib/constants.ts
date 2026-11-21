@@ -1,4 +1,4 @@
-export const APP_NAME = 'RSVPEvent';
+export const APP_NAME = 'RSVP Event';
 
 /** The localStorage key the no-FOUC guard in index.html reads (§3.4). */
 export const THEME_STORAGE_KEY = 'ds-theme';

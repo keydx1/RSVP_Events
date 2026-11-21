@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem RSVP System - one click dev startup.
+rem RSVP Event - one click dev startup.
 rem Runs: DB migrations + seeders, Laravel backend (:8000), Vite frontend (:5173).
 rem PHP/npm are not on the system PATH outside Laragon, so use absolute paths.
 

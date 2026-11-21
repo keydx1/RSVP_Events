@@ -136,7 +136,7 @@ class AuthTest extends TestCase
         $this->postJson('/api/login', [
             'email' => 'carlalcantara22sh@gmail.com',
             'password' => 'Wrong@12345',
-        ])->assertStatus(422)->assertJsonPath('errors.email.0', 'These credentials do not match our records.');
+        ])->assertStatus(422)->assertJsonPath('errors.email.0', 'Incorrect email or password.');
     }
 
     public function test_suspended_accounts_cannot_log_in(): void

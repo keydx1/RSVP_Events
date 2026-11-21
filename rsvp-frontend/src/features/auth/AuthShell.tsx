@@ -146,7 +146,7 @@ export function AuthShell({
             </div>
 
             <p className="mt-8 hidden text-center text-[11px] tracking-wide text-muted lg:block">
-              © {new Date().getFullYear()} RSVPEvent
+              © {new Date().getFullYear()} RSVP Event
             </p>
           </div>
         </div>

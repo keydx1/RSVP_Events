@@ -48,7 +48,7 @@ class OrganizerRegistrationService
             'amount' => $this->fee(),
             'currency' => 'PHP',
             'gcash_number' => (string) SystemSetting::value('payment.gcash_number', '09270377666'),
-            'gcash_name' => (string) SystemSetting::value('payment.gcash_name', 'RSVP System'),
+            'gcash_name' => (string) SystemSetting::value('payment.gcash_name', 'RSVP Event'),
             'mode' => $mode === 'gateway' ? 'gateway' : 'manual',
             'gateway' => (string) SystemSetting::value('payment.gateway', 'paymongo'),
             'gateway_enabled' => $mode === 'gateway' && app(\App\Services\Payments\PayMongoClient::class)->isConfigured(),

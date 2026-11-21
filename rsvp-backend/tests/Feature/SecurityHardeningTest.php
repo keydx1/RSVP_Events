@@ -31,7 +31,18 @@ class SecurityHardeningTest extends TestCase
         }
 
         $response = $attempt()->assertStatus(429);
-        $this->assertNotNull($response->headers->get('Retry-After'));
+
+        // The lockout lasts an hour, and the copy says so instead of a raw
+        // "3600 seconds".
+        $retryAfter = (int) $response->headers->get('Retry-After');
+        $this->assertGreaterThan(3000, $retryAfter);
+        $this->assertStringContainsString('minutes', (string) $response->json('message'));
+
+        // Even the right password is refused while the account is locked.
+        $this->postJson('/api/login', [
+            'email' => 'attacker@gmail.com',
+            'password' => 'Wrong@12345',
+        ])->assertStatus(429);
     }
 
     public function test_password_spraying_from_one_ip_is_throttled(): void

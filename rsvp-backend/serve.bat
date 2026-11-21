@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem RSVP System - backend only (http://127.0.0.1:8000).
+rem RSVP Event - backend only (http://127.0.0.1:8000).
 rem
 rem Runs the pinned Laragon PHP directly instead of whatever "php" resolves to.
 rem On this machine "php" points at C:\Users\acer\.config\herd\bin\php.bat, and
