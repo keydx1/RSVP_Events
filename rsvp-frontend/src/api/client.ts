@@ -91,7 +91,14 @@ export function toApiError(error: unknown): ApiErrorBody {
 
     const message = body?.message ?? fallbackMessage;
 
-    return { status, message, errors };
+    // 429 responses carry the real wait on Retry-After; the login countdown
+    // shows it instead of guessing a fixed number of seconds.
+    const retryAfterSeconds = Number(error.response?.headers?.['retry-after']);
+    const retryAfter = Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+      ? retryAfterSeconds
+      : undefined;
+
+    return { status, message, errors, retryAfter };
   }
 
   return {

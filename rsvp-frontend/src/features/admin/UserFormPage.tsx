@@ -237,11 +237,15 @@ export function AdminUserFormPage() {
             )}
           </Field>
 
-          <Field label="Confirm password" error={errors.password_confirmation?.message} required={!isEdit}>
-            {(ids) => (
-              <PasswordField {...ids} autoComplete="new-password" {...register('password_confirmation')} />
-            )}
-          </Field>
+          {/* The confirm box only appears once a new password is being typed, so
+              the form starts with a single password field. */}
+          {passwordValue.length > 0 && (
+            <Field label="Confirm password" error={errors.password_confirmation?.message} required>
+              {(ids) => (
+                <PasswordField {...ids} autoComplete="new-password" {...register('password_confirmation')} />
+              )}
+            </Field>
+          )}
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" loading={isSubmitting}>

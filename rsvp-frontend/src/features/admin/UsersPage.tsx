@@ -195,9 +195,9 @@ export function AdminUsersPage() {
         }
         confirmLabel="Delete user"
         loading={deleteMutation.isPending}
-        // Typing "delete" is deliberate friction: the row action can be hit by
+        // Typing "Delete" is deliberate friction: the row action can be hit by
         // accident, and deleting an account cannot be undone.
-        typedConfirmation="delete"
+        typedConfirmation="Delete"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}
       />

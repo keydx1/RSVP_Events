@@ -19,6 +19,8 @@ export interface ApiErrorBody {
   status: number;
   message: string;
   errors: Record<string, string[]>;
+  /** Seconds until the request may be retried (429 Retry-After). */
+  retryAfter?: number;
 }
 
 export interface ListParams {

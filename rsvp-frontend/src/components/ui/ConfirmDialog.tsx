@@ -64,7 +64,7 @@ export function ConfirmDialog({
         <div className="mt-4">
           <Field
             label={`Type "${typedConfirmation}" to continue`}
-            hint="Lower case, exactly as shown."
+            hint="Exactly as shown, including capital letters."
             error={typed.length > 0 && blockSubmit ? 'Text does not match.' : null}
           >
             {(ids) => (

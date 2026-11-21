@@ -24,6 +24,14 @@ import { useAuthCopy } from './authCopy';
  * Extracted from `/login` so the fields, the Gmail rule and the 429 countdown
  * live in exactly one place.
  */
+
+/** 3600 → "60m 00s"; 45 → "45s". */
+function formatWait(total: number): string {
+  if (total < 60) return `${total}s`;
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+}
 export function LoginForm() {
   const signIn = useAuthStore((s) => s.signIn);
   const navigate = useNavigate();
@@ -71,8 +79,8 @@ export function LoginForm() {
       const apiError = toApiError(error);
 
       if (apiError.status === 429) {
-        const retryAfter = 60;
-        setCooldown(retryAfter);
+        // The server decides the lockout (5 failed attempts = 1 hour).
+        setCooldown(apiError.retryAfter ?? 60);
         setFormError(apiError.message);
         return;
       }
@@ -100,7 +108,7 @@ export function LoginForm() {
           <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span className="leading-snug">
             {formError}
-            {cooldown > 0 && <strong className="ml-1">Try again in {cooldown}s.</strong>}
+            {cooldown > 0 && <strong className="ml-1">Try again in {formatWait(cooldown)}.</strong>}
           </span>
         </div>
       )}
@@ -168,7 +176,7 @@ export function LoginForm() {
         className="mt-1 h-12 text-[15px]"
       >
         {cooldown > 0 ? (
-          `${copy.pleaseWait} ${cooldown}s`
+          `${copy.pleaseWait} ${formatWait(cooldown)}`
         ) : (
           <>
             {copy.signInButton}

@@ -198,6 +198,17 @@
     border-color: var(--muted);
   }
 
+  /*
+   * Edge and IE paint their own reveal eye inside password fields, which lands
+   * next to ours as a small bordered square. The app ships its own control, so
+   * the native one is hidden.
+   */
+  .rsvp-input::-ms-reveal,
+  .rsvp-input::-ms-clear,
+  .rsvp-input::-webkit-credentials-auto-fill-button {
+    display: none;
+  }
+
   /* The global focus ring comes from tokens.css; the accent border underneath
      keeps the focused field visible even when the ring is clipped by a card. */
   .rsvp-input:focus {
@@ -494,7 +505,11 @@
     pointer-events: none;
   }
 
-  /* Reveal-password control inside a field: quiet until hovered or focused. */
+  /*
+   * Reveal-password control inside a field. The button itself stays completely
+   * transparent so it never reads as a second box sitting on top of the input;
+   * the hover affordance is a small round halo behind the icon only.
+   */
   .rsvp-field-action {
     position: absolute;
     inset-block: 0;
@@ -502,14 +517,47 @@
     display: grid;
     place-items: center;
     width: 2.75rem;
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    appearance: none;
     color: var(--muted);
-    transition: color 0.15s ease, background-color 0.15s ease;
+    border-radius: var(--radius-sm);
+    transition: color 0.15s ease;
+  }
+
+  .rsvp-field-action::before {
+    content: '';
+    position: absolute;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 999px;
+    background: var(--green-tint);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .rsvp-field-action svg {
+    position: relative;
+    z-index: 1;
   }
 
   .rsvp-field-action:hover {
     color: var(--ink);
-    background: var(--bg);
+  }
+
+  .rsvp-field-action:hover::before,
+  .rsvp-field-action:focus-visible::before {
+    opacity: 1;
+  }
+
+  .rsvp-field-action:active {
+    color: var(--green);
+  }
+
+  /* Keyboard focus gets a round ring, not a square one, matching the halo. */
+  .rsvp-field-action:focus-visible {
+    border-radius: 999px;
   }
 }
 
