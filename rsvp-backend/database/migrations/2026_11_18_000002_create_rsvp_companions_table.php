@@ -1,5 +1,5 @@
 <?php
-
+// Migration to create the rsvp_companions table
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
