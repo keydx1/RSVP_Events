@@ -87,20 +87,6 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
       title={event?.title ?? 'Guest portal'}
       navItems={nav}
       sidebarHeader={header}
-      topbarActions={
-        user ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => void handleSignOut()}
-            loading={signingOut}
-            icon={<LogOut size={16} aria-hidden="true" />}
-          >
-            <span className="hidden sm:inline">Sign out</span>
-            <span className="sr-only sm:hidden">Sign out</span>
-          </Button>
-        ) : undefined
-      }
       sidebarFooter={
         <div className="flex flex-col gap-2">
           <Link to="/guest/invitations" className="rsvp-nav-item">
