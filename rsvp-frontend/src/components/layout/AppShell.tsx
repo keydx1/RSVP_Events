@@ -37,7 +37,6 @@ export function AppShell({
   const toggle = useSidebarStore((s) => s.toggle);
   const location = useLocation();
 
-  // Any navigation closes the mobile drawer.
   useEffect(() => {
     close();
   }, [location.pathname, close]);
