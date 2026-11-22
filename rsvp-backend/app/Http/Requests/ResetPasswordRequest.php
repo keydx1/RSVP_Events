@@ -10,7 +10,7 @@ class ResetPasswordRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            'token' => ['required', 'string'],
+            'code' => ['required', 'string', 'digits:6'],
             'email' => ['required', 'string', 'email', new GmailEmail()],
             'password' => ['required', 'string', 'confirmed', new StrongPassword()],
         ];
