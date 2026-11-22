@@ -13,7 +13,7 @@ export function Card({
   /** Tighter padding for dense, editor-style screens. */
   compact?: boolean;
 }) {
-  return <Tag className={cn('rsvp-card', compact ? 'p-4' : 'p-5', className)}>{children}</Tag>;
+  return <Tag className={cn('rsvp-card', compact ? 'p-3.5 sm:p-4' : 'p-4 sm:p-5', className)}>{children}</Tag>;
 }
 
 export function CardHeader({
@@ -69,12 +69,12 @@ export function StatCard({
   } as const;
 
   return (
-    <div className="rsvp-card p-4">
+    <div className="rsvp-card p-3.5 sm:p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</p>
         {icon && <span className={tones[tone]}>{icon}</span>}
       </div>
-      <p className={cn('mt-2 font-display text-2xl font-bold', tones[tone])}>{value}</p>
+      <p className={cn('mt-2 font-display text-xl font-bold sm:text-2xl', tones[tone])}>{value}</p>
       {hint && <p className="rsvp-hint mt-0.5">{hint}</p>}
     </div>
   );

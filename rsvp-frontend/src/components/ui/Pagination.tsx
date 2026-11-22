@@ -22,11 +22,11 @@ export function Pagination({
   }
 
   return (
-    <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Pagination">
+    <nav className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3" aria-label="Pagination">
       <p className="text-xs text-muted">
         Page {page} of {lastPage} · {total} records
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center gap-2 max-sm:[&>*]:flex-1 sm:w-auto">
         <Button
           size="sm"
           variant="secondary"

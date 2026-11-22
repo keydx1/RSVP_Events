@@ -610,3 +610,54 @@
     transform: scale(1);
   }
 }
+
+
+/* ── Mobile-first base ──────────────────────────────────────────── */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* A fixed-width child can never turn the whole page into a sideways scroll. */
+  body {
+    overflow-x: clip;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+@media (max-width: 39.999rem) {
+  /* 16px fields stop iOS from zooming the page when one is focused. */
+  .rsvp-input,
+  .rsvp-select__control,
+  .rsvp-select--compact .rsvp-select__control {
+    font-size: 1rem;
+  }
+
+  .rsvp-nav-item {
+    min-height: 2.75rem;
+  }
+
+  .rsvp-back-link {
+    min-height: 2.5rem;
+  }
+
+  .rsvp-back-link__icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  /* Row actions keep a thumb-sized hit area even though the icon is small. */
+  td button[aria-label],
+  td a[aria-label] {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+}

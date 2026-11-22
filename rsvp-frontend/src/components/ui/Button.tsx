@@ -17,7 +17,7 @@ type Size = 'sm' | 'md' | 'lg';
  * hover, a press on click, and a visible focus ring for keyboard users.
  */
 const BASE =
-  'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-semibold whitespace-nowrap ' +
+  'inline-flex min-h-10 items-center justify-center rounded-[var(--radius-sm)] font-semibold whitespace-nowrap sm:min-h-0 ' +
   'transition-[background-color,border-color,color,box-shadow,transform] duration-150 ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong/60 ' +
   'focus-visible:ring-offset-2 focus-visible:ring-offset-bg ' +

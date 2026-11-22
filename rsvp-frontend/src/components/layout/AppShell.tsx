@@ -61,7 +61,7 @@ export function AppShell({
       {/* ── Sidebar: permanent rail from lg up ────────────────────── */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col border-r border-line bg-surface',
+          'fixed inset-y-0 left-0 z-50 flex w-[min(272px,86vw)] flex-col overscroll-contain border-r border-line bg-surface',
           'transition-transform duration-200 ease-out lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
@@ -101,9 +101,9 @@ export function AppShell({
       )}
 
       {/* ── Content column ────────────────────────────────────────── */}
-      <div className="lg:pl-[272px]">
+      <div className="min-w-0 lg:pl-[272px]">
         <header
-          className="sticky top-0 z-30 flex items-center gap-3 border-b border-line px-4 py-3 backdrop-blur"
+          className="sticky top-0 z-30 flex items-center gap-2 border-b border-line px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-4 sm:py-3"
           style={{ background: 'var(--nav-bg)' }}
         >
           <Button
@@ -136,7 +136,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6">
+        <main id="main-content" className="mx-auto w-full max-w-[1400px] px-3 pt-4 pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
           {children}
         </main>
       </div>

@@ -105,8 +105,8 @@ export function AdminUsersPage() {
               <THead>
                 <TH>User</TH>
                 <TH>Role</TH>
-                <TH>Status</TH>
-                <TH>Last login</TH>
+                <TH className="hidden md:table-cell">Status</TH>
+                <TH className="hidden md:table-cell">Last login</TH>
                 <TH className="text-right">Actions</TH>
               </THead>
               <TBody>
@@ -144,7 +144,7 @@ export function AdminUsersPage() {
                         ))}
                       </Select>
                     </TD>
-                    <TD>
+                    <TD className="hidden md:table-cell">
                       {user.status === 'active' ? (
                         <Badge tone="success" icon={<ShieldCheck size={12} aria-hidden="true" />}>
                           Active
@@ -153,7 +153,7 @@ export function AdminUsersPage() {
                         <Badge tone="danger">Suspended</Badge>
                       )}
                     </TD>
-                    <TD className="text-xs text-muted">{formatDate(user.last_login_at)}</TD>
+                    <TD className="hidden text-xs text-muted md:table-cell">{formatDate(user.last_login_at)}</TD>
                     <TD>
                       <div className="flex justify-end gap-1">
                         <Link

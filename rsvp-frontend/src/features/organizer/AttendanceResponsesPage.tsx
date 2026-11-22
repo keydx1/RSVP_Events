@@ -106,7 +106,7 @@ export function AttendanceResponsesPage() {
               <TH>Attendee name</TH>
               <TH>Attendance status</TH>
               <TH>Companions</TH>
-              <TH>Date and time submitted</TH>
+              <TH className="hidden md:table-cell">Date and time submitted</TH>
             </THead>
             <TBody>
               {query.data.attending.map((response: AttendanceResponse) => (
@@ -123,7 +123,7 @@ export function AttendanceResponsesPage() {
                     </Badge>
                   </TD>
                   <TD>{response.companion_count > 0 ? response.companion_count : '—'}</TD>
-                  <TD className="text-xs text-muted">{formatDateTime(response.submitted_at)}</TD>
+                  <TD className="hidden text-xs text-muted md:table-cell">{formatDateTime(response.submitted_at)}</TD>
                 </TR>
               ))}
             </TBody>

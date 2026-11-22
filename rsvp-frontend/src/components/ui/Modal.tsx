@@ -112,7 +112,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'rsvp-card relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-b-none p-5 shadow-[var(--shadow-lg)] sm:rounded-b-[var(--radius-lg)]',
+          'rsvp-card relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-lg)] sm:max-h-[90vh] sm:rounded-b-[var(--radius-lg)] sm:p-5',
           SIZES[size],
         )}
       >
@@ -133,7 +133,11 @@ export function Modal({ open, onClose, title, description, children, footer, siz
 
         {children}
 
-        {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
+        {footer && (
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

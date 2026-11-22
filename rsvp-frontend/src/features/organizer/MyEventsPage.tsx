@@ -119,8 +119,8 @@ export function MyEventsPage() {
               <THead>
                 <TH>Event</TH>
                 <TH>Starts</TH>
-                <TH>Guests</TH>
-                <TH>RSVPs</TH>
+                <TH className="hidden md:table-cell">Guests</TH>
+                <TH className="hidden md:table-cell">RSVPs</TH>
                 <TH>Status</TH>
                 <TH className="text-right">Actions</TH>
               </THead>
@@ -136,8 +136,8 @@ export function MyEventsPage() {
                       </span>
                     </TD>
                     <TD className="text-sm">{formatDate(event.starts_at)}</TD>
-                    <TD>{event.guests_count ?? 0}</TD>
-                    <TD>{event.rsvps_count ?? 0}</TD>
+                    <TD className="hidden md:table-cell">{event.guests_count ?? 0}</TD>
+                    <TD className="hidden md:table-cell">{event.rsvps_count ?? 0}</TD>
                     <TD>
                       <Badge tone={EVENT_STATUS_TONE[event.status]}>
                         {EVENT_STATUS_LABELS[event.status]}

@@ -18,7 +18,10 @@ export function Tabs<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" className={cn('flex flex-wrap gap-1 border-b border-line pb-px', className)}>
+    <div role="tablist" className={cn(
+      'flex gap-1 overflow-x-auto border-b border-line pb-px [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden',
+      className,
+    )}>
       {items.map((item) => {
         const active = item.id === value;
 
@@ -30,7 +33,7 @@ export function Tabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              'rounded-t-[var(--radius-sm)] px-3 py-2 text-sm font-semibold transition',
+              'shrink-0 rounded-t-[var(--radius-sm)] px-3 py-2 text-sm font-semibold whitespace-nowrap transition',
               active
                 ? 'bg-surface text-ink shadow-[inset_0_-2px_0_0_var(--green)]'
                 : 'text-muted hover:bg-surface hover:text-ink',

@@ -263,10 +263,10 @@ export function GuestsPage() {
               <THead>
                 <TH>Guest No.</TH>
                 <TH>Guest</TH>
-                <TH>Group</TH>
+                <TH className="hidden md:table-cell">Group</TH>
                 <TH>Party</TH>
                 <TH>RSVP</TH>
-                <TH>Invited</TH>
+                <TH className="hidden md:table-cell">Invited</TH>
                 <TH className="text-right">Actions</TH>
               </THead>
               <TBody>
@@ -279,7 +279,7 @@ export function GuestsPage() {
                       <span className="block font-medium">{guest.name}</span>
                       <span className="block text-xs text-muted">{guest.email ?? guest.phone ?? '—'}</span>
                     </TD>
-                    <TD className="text-sm">{guest.group_name ?? '—'}</TD>
+                    <TD className="hidden text-sm md:table-cell">{guest.group_name ?? '—'}</TD>
                     <TD>
                       <span className="block text-sm font-medium">
                         {partySize(guest)} seat
@@ -305,7 +305,7 @@ export function GuestsPage() {
                         <Badge tone="neutral">No response</Badge>
                       )}
                     </TD>
-                    <TD>
+                    <TD className="hidden md:table-cell">
                       {guest.invited_at ? (
                         <Badge tone="success">Sent</Badge>
                       ) : (

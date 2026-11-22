@@ -202,7 +202,7 @@ export function CheckInPage() {
           <div className="mt-4">
             <Field label="Ticket code" hint="Case-insensitive.">
               {(ids) => (
-                <div className="flex items-stretch gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
                   <Input
                     {...ids}
                     ref={manualInputRef}
@@ -222,7 +222,7 @@ export function CheckInPage() {
                     onClick={() => submitCode(manualCode)}
                     loading={scanMutation.isPending}
                     disabled={!manualCode.trim()}
-                    className="shrink-0 whitespace-nowrap"
+                    className="w-full shrink-0 whitespace-nowrap sm:w-auto"
                     icon={<Keyboard size={15} aria-hidden="true" />}
                   >
                     Check in

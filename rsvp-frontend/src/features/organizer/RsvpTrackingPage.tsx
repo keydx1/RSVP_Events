@@ -245,7 +245,7 @@ export function RsvpTrackingPage() {
               <Table>
                 <THead>
                   <TH>Guest</TH>
-                  <TH>Invited</TH>
+                  <TH className="hidden md:table-cell">Invited</TH>
                   <TH>Group</TH>
                   <TH>Status</TH>
                 </THead>
@@ -259,7 +259,7 @@ export function RsvpTrackingPage() {
                           {guest.email ?? 'no email'}
                         </span>
                       </TD>
-                      <TD className="text-xs text-muted">{formatDateTime(guest.invited_at)}</TD>
+                      <TD className="hidden text-xs text-muted md:table-cell">{formatDateTime(guest.invited_at)}</TD>
                       <TD className="text-xs">{guest.group_name ?? '—'}</TD>
                       <TD>
                         <Badge tone="neutral">No response</Badge>
@@ -288,9 +288,9 @@ export function RsvpTrackingPage() {
               <THead>
                 <TH>Guest</TH>
                 <TH>Response</TH>
-                <TH>Seats</TH>
+                <TH className="hidden md:table-cell">Seats</TH>
                 <TH>Reason / note</TH>
-                <TH>Responded</TH>
+                <TH className="hidden md:table-cell">Responded</TH>
                 <TH>Change</TH>
               </THead>
               <TBody>
@@ -313,9 +313,9 @@ export function RsvpTrackingPage() {
                           {RSVP_ATTENDANCE_LABELS[rsvp.status]}
                         </Badge>
                       </TD>
-                      <TD>{rsvp.guest_count}</TD>
+                      <TD className="hidden md:table-cell">{rsvp.guest_count}</TD>
                       <TD className="max-w-[22rem] text-xs">{reason ?? '—'}</TD>
-                      <TD className="text-xs text-muted">{formatDateTime(rsvp.responded_at)}</TD>
+                      <TD className="hidden text-xs text-muted md:table-cell">{formatDateTime(rsvp.responded_at)}</TD>
                       <TD>
                         <Select
                           value={rsvp.status}
