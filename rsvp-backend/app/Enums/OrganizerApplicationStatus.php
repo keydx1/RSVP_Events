@@ -1,5 +1,5 @@
 <?php
-
+// This enum represents the different statuses of an organizer application.
 namespace App\Enums;
 
 enum OrganizerApplicationStatus: string
