@@ -5,7 +5,7 @@ import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { useAuth } from '@/hooks/useAuth';
 import { roleHome } from '@/lib/roleHome';
 import type { PermissionName, RoleName } from '@/types/enums';
-
+//
 function FullPageLoader({ label }: { label: string }) {
   return <LoadingScreen label={label} />;
 }
