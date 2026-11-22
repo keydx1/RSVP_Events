@@ -75,9 +75,8 @@ export function TemplateCatalogPage() {
             to="/organizer/templates"
             variant="secondary"
             icon={<ArrowLeft size={16} aria-hidden="true" />}
-          >
-            Back to templates
-          </LinkButton>
+            ariaLabel="Back to templates"
+          />
         }
       />
 

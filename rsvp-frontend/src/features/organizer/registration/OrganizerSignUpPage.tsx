@@ -1,19 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, BadgeCheck } from 'lucide-react';
 import { AuthShell } from '@/features/auth/AuthShell';
 import { BackLink } from '@/components/ui/BackLink';
+import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { AccountStep, type AccountValues } from './AccountStep';
 import { RequirementsStep, type RequirementsValues } from './RequirementsStep';
 import { PaymentStep } from './PaymentStep';
 import { toApiError } from '@/api/client';
-import { createOrganizerApplication } from '@/api/organizerRegistration';
+import {
+  createMyOrganizerApplication,
+  createOrganizerApplication,
+} from '@/api/organizerRegistration';
+import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/stores/authStore';
+import { roleHome } from '@/lib/roleHome';
 import { GMAIL_RE, isStrongPassword, namesMatch } from '@/lib/validators';
 import type { OrganizerApplicationPayload, OrganizerApplicationState } from '@/types/organizer';
 
 const PHONE_RE = /^(09|\+639)\d{9}$/;
-const STEPS = ['Account', 'Requirements', 'Payment'] as const;
+const ALL_STEPS = ['Account', 'Requirements', 'Payment'] as const;
 
 const EMPTY_ACCOUNT: AccountValues = {
   name: '',
@@ -26,6 +32,7 @@ const EMPTY_ACCOUNT: AccountValues = {
 const EMPTY_REQUIREMENTS: RequirementsValues = {
   organization_name: '',
   event_types: [],
+  phone: '',
   valid_id_name: '',
   valid_id: null,
   terms: false,
@@ -34,14 +41,66 @@ const EMPTY_REQUIREMENTS: RequirementsValues = {
 export function OrganizerSignUpPage() {
   const navigate = useNavigate();
   const bootstrap = useAuthStore((state) => state.bootstrap);
+  const { user, role, status, organizer } = useAuth();
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  // A signed-in guest already owns the account this application needs: the
+  // form opens on the organizer details and never asks for the email again.
+  const skipAccount = status === 'authenticated' && role === 'guest';
+
+  const [step, setStep] = useState<1 | 2 | 3>(skipAccount ? 2 : 1);
   const [account, setAccount] = useState<AccountValues>(EMPTY_ACCOUNT);
   const [requirements, setRequirements] = useState<RequirementsValues>(EMPTY_REQUIREMENTS);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [application, setApplication] = useState<OrganizerApplicationPayload | null>(null);
+
+  useEffect(() => {
+    if (!skipAccount || !user) return;
+
+    setAccount({
+      name: user.name,
+      email: user.email,
+      phone: user.phone ?? '',
+      password: '',
+      password_confirmation: '',
+    });
+
+    if (user.phone) {
+      setRequirements((current) =>
+        current.phone ? current : { ...current, phone: user.phone ?? '' },
+      );
+    }
+  }, [skipAccount, user]);
+
+  // Organizers and admins already have an area; renewal lives elsewhere.
+  useEffect(() => {
+    if (status === 'authenticated' && role && role !== 'guest') {
+      navigate(roleHome(role, organizer), { replace: true });
+    }
+  }, [status, role, organizer, navigate]);
+
+  if (status === 'idle' || status === 'loading') {
+    return <LoadingScreen label="Checking your session…" />;
+  }
+
+  if (status === 'authenticated' && role !== 'guest') {
+    return <LoadingScreen label="Taking you to your dashboard…" />;
+  }
+
+  // The session resolves after the first paint on a hard refresh, so the
+  // visible step follows the account state instead of the stored one.
+  const currentStep = skipAccount && step === 1 ? 2 : step;
+
+  const applicant: AccountValues = skipAccount
+    ? {
+        name: user?.name ?? '',
+        email: user?.email ?? '',
+        phone: user?.phone ?? '',
+        password: '',
+        password_confirmation: '',
+      }
+    : account;
 
   function validateAccount(): boolean {
     const next: Record<string, string> = {};
@@ -68,12 +127,15 @@ export function OrganizerSignUpPage() {
   function validateRequirements(): boolean {
     const next: Record<string, string> = {};
 
+    if (skipAccount && !PHONE_RE.test(requirements.phone.trim())) {
+      next.phone = 'Enter the mobile number you use for GCash (09XXXXXXXXX).';
+    }
     if (requirements.organization_name.trim().length < 2) {
       next.organization_name = 'Enter your organization or business name.';
     }
     if (requirements.valid_id_name.trim().length < 2) {
       next.valid_id_name = 'Enter the full name printed on your valid ID.';
-    } else if (!namesMatch(account.name, requirements.valid_id_name)) {
+    } else if (!namesMatch(applicant.name, requirements.valid_id_name)) {
       next.valid_id_name = 'This must match the full name you entered above.';
     }
     if (requirements.event_types.length === 0) {
@@ -95,18 +157,27 @@ export function OrganizerSignUpPage() {
 
     setSubmitting(true);
     try {
-      const created = await createOrganizerApplication({
-        name: account.name.trim(),
-        email: account.email.trim().toLowerCase(),
-        password: account.password,
-        password_confirmation: account.password_confirmation,
-        phone: account.phone.trim(),
-        organization_name: requirements.organization_name.trim(),
-        event_types: requirements.event_types,
-        valid_id_name: requirements.valid_id_name.trim(),
-        valid_id: requirements.valid_id,
-        terms: requirements.terms,
-      });
+      const created = skipAccount
+        ? await createMyOrganizerApplication({
+            phone: requirements.phone.trim(),
+            organization_name: requirements.organization_name.trim(),
+            event_types: requirements.event_types,
+            valid_id_name: requirements.valid_id_name.trim(),
+            valid_id: requirements.valid_id,
+            terms: requirements.terms,
+          })
+        : await createOrganizerApplication({
+            name: account.name.trim(),
+            email: account.email.trim().toLowerCase(),
+            password: account.password,
+            password_confirmation: account.password_confirmation,
+            phone: account.phone.trim(),
+            organization_name: requirements.organization_name.trim(),
+            event_types: requirements.event_types,
+            valid_id_name: requirements.valid_id_name.trim(),
+            valid_id: requirements.valid_id,
+            terms: requirements.terms,
+          });
 
       sessionStorage.setItem('organizer_application_token', created.application_token);
 
@@ -118,6 +189,15 @@ export function OrganizerSignUpPage() {
 
       for (const [field, messages] of Object.entries(apiError.errors)) {
         next[field.split('.')[0]] = messages[0];
+      }
+
+      if (skipAccount) {
+        // There is no account step to send the signed-in applicant back to;
+        // an existing open application is shown as the page error instead.
+        const { email, ...fieldErrors } = next;
+        setErrors(fieldErrors);
+        setFormError(email ?? (Object.keys(fieldErrors).length ? null : apiError.message));
+        return;
       }
 
       setErrors(next);
@@ -152,12 +232,18 @@ export function OrganizerSignUpPage() {
     navigate(`/organizer/pending?token=${application.application_token}`, { replace: true });
   }
 
+  const steps = skipAccount ? ALL_STEPS.slice(1) : ALL_STEPS;
+
   const title =
-    step === 1 ? 'Become an organizer' : step === 2 ? 'Your organizer details' : 'Pay with GCash';
+    currentStep === 1
+      ? 'Become an organizer'
+      : currentStep === 2
+        ? 'Your organizer details'
+        : 'Pay with GCash';
   const subtitle =
-    step === 1
+    currentStep === 1
       ? 'Create your account, then complete a ₱1 GCash payment for 30 days of organizer access.'
-      : step === 2
+      : currentStep === 2
         ? 'Tell guests what you host. Your ID stays private and is never shown to guests.'
         : 'Pay exactly ₱1.00, then upload the GCash receipt. Access activates instantly.';
 
@@ -166,23 +252,35 @@ export function OrganizerSignUpPage() {
       title={title}
       subtitle={subtitle}
       footer={
-        <>
-          Already have an account?{' '}
-          <Link to="/login" className="rsvp-link font-semibold">
-            Sign in
-          </Link>
-        </>
+        skipAccount ? (
+          <>
+            Signed in as {user?.email}.{' '}
+            <Link to="/guest/invitations" className="rsvp-link font-semibold">
+              Back to my invitations
+            </Link>
+          </>
+        ) : (
+          <>
+            Already have an account?{' '}
+            <Link to="/login" className="rsvp-link font-semibold">
+              Sign in
+            </Link>
+          </>
+        )
       }
     >
       <div className="mb-4 flex justify-end">
-        <BackLink to="/login">Back to sign in</BackLink>
+        <BackLink
+          to={skipAccount ? '/guest/invitations' : '/login'}
+          label={skipAccount ? 'Back to my invitations' : 'Back to sign in'}
+        />
       </div>
 
       <div className="mb-5 flex items-center justify-between gap-1" aria-label="Registration steps">
-        {STEPS.map((label, index) => {
-          const number = (index + 1) as 1 | 2 | 3;
-          const active = step === number;
-          const done = step > number;
+        {steps.map((label, index) => {
+          const number = (skipAccount ? index + 2 : index + 1) as 1 | 2 | 3;
+          const active = currentStep === number;
+          const done = currentStep > number;
 
           return (
             <div key={label} className="flex flex-1 items-center gap-1.5">
@@ -214,7 +312,7 @@ export function OrganizerSignUpPage() {
         </div>
       )}
 
-      {step === 1 && (
+      {currentStep === 1 && !skipAccount && (
         <AccountStep
           values={account}
           errors={errors}
@@ -228,13 +326,19 @@ export function OrganizerSignUpPage() {
         />
       )}
 
-      {step === 2 && (
+      {currentStep === 2 && (
         <RequirementsStep
           values={requirements}
           errors={errors}
-          fullName={account.name}
+          fullName={applicant.name}
+          showPhone={skipAccount}
           onChange={(patch) => setRequirements((current) => ({ ...current, ...patch }))}
           onBack={() => {
+            if (skipAccount) {
+              navigate('/guest/invitations');
+              return;
+            }
+
             setErrors({});
             setStep(1);
           }}
@@ -243,7 +347,7 @@ export function OrganizerSignUpPage() {
         />
       )}
 
-      {step === 3 && application && (
+      {currentStep === 3 && application && (
         <PaymentStep
           token={application.application_token}
           payment={application.payment}

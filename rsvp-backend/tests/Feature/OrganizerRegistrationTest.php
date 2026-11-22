@@ -98,6 +98,37 @@ class OrganizerRegistrationTest extends TestCase
         $this->getJson('/api/organizer/dashboard')->assertStatus(403);
     }
 
+    public function test_a_signed_in_guest_can_apply_without_reentering_account_details(): void
+    {
+        $user = User::factory()->guest()->create([
+            'name' => 'Maria Organizer',
+            'email' => 'maria@gmail.com',
+            'phone' => '09171234567',
+        ]);
+
+        $this->actingAs($user)
+            ->post('/api/organizer-applications/mine', [
+                'phone' => '09171234567',
+                'organization_name' => 'Maria Events',
+                'event_types' => ['wedding'],
+                'valid_id_name' => 'Maria Organizer',
+                'valid_id' => $this->image('id.png'),
+                'terms' => '1',
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(201)
+            ->assertJsonPath('data.status', OrganizerApplicationStatus::PAYMENT_PENDING->value);
+
+        $this->assertDatabaseHas('organizer_applications', [
+            'user_id' => $user->id,
+            'email' => 'maria@gmail.com',
+            'organization_name' => 'Maria Events',
+            'status' => 'payment_pending',
+        ]);
+
+        // The existing account is reused instead of creating a second one.
+        $this->assertSame(1, User::where('email', 'maria@gmail.com')->count());
+    }
+
     public function test_uploading_a_gcash_receipt_activates_organizer_access_immediately(): void
     {
         $token = $this->tokenFrom($this->apply()->assertStatus(201));

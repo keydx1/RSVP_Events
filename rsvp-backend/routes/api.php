@@ -64,6 +64,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    // A signed-in guest applies with the account they already have.
+    Route::post('organizer-applications/mine', [OrganizerRegistrationController::class, 'storeForUser'])
+        ->middleware('throttle:12,1,organizer-register');
+
     // Fallback for the pending page after a browser refresh clears its token.
     Route::get('organizer-applications/status', [OrganizerRegistrationController::class, 'myStatus']);
 });

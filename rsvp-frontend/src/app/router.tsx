@@ -68,9 +68,11 @@ export const router = createBrowserRouter([
       { path: '/', element: <LoginPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/sign-up', element: <SignUpPage /> },
-      { path: '/sign-up/organizer', element: <OrganizerSignUpPage /> },
     ],
   },
+  // Organizer registration also opens for a signed-in guest: the screen reuses
+  // the session account, so the button never asks for the email a second time.
+  { path: '/sign-up/organizer', element: <OrganizerSignUpPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
 

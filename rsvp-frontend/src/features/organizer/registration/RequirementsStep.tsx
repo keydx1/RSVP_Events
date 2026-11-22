@@ -15,6 +15,7 @@ export const EVENT_TYPE_OPTIONS = [
 export interface RequirementsValues {
   organization_name: string;
   event_types: string[];
+  phone: string;
   valid_id_name: string;
   valid_id: File | null;
   terms: boolean;
@@ -24,6 +25,7 @@ export function RequirementsStep({
   values,
   errors,
   fullName,
+  showPhone,
   onChange,
   onBack,
   onSubmit,
@@ -32,6 +34,7 @@ export function RequirementsStep({
   values: RequirementsValues;
   fullName: string;
   errors: Record<string, string>;
+  showPhone: boolean;
   onChange: (patch: Partial<RequirementsValues>) => void;
   onBack: () => void;
   onSubmit: () => void;
@@ -74,6 +77,27 @@ export function RequirementsStep({
           />
         )}
       </Field>
+
+      {showPhone && (
+        <Field
+          label="GCash mobile number"
+          error={errors.phone}
+          hint="The number that will send the GCash payment."
+          required
+        >
+          {(ids) => (
+            <Input
+              {...ids}
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="09171234567"
+              value={values.phone}
+              onChange={(event) => onChange({ phone: event.target.value })}
+            />
+          )}
+        </Field>
+      )}
 
       <fieldset>
         <legend className="rsvp-label">

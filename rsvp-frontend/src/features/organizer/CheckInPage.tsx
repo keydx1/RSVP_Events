@@ -149,7 +149,7 @@ export function CheckInPage() {
       <PageHeader
         title="Attendance check-in"
         description="Scan a ticket QR code, or type the code if the camera is unavailable."
-        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
       />
 
       <div className="grid gap-3 sm:grid-cols-3">

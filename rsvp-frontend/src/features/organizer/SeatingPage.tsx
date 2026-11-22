@@ -67,7 +67,7 @@ export function SeatingPage() {
       <PageHeader
         title="Seating arrangement"
         description="Build tables, seat guests and watch the room fill up."
-        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
       />
       <SeatingPanel eventId={eventId} />
     </>

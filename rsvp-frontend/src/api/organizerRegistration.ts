@@ -47,6 +47,40 @@ export async function createOrganizerApplication(
   return data.data;
 }
 
+export interface MyOrganizerSignupPayload {
+  phone: string;
+  organization_name: string;
+  event_types: string[];
+  valid_id_name: string;
+  valid_id: File;
+  terms: boolean;
+}
+
+/**
+ * Signed-in guest application: the session account is reused, so the form
+ * never asks for the email or password a second time.
+ */
+export async function createMyOrganizerApplication(
+  payload: MyOrganizerSignupPayload,
+): Promise<OrganizerApplicationPayload> {
+  await ensureCsrf();
+
+  const body = new FormData();
+  body.append('phone', payload.phone);
+  body.append('organization_name', payload.organization_name);
+  body.append('valid_id_name', payload.valid_id_name);
+  payload.event_types.forEach((type) => body.append('event_types[]', type));
+  body.append('valid_id', payload.valid_id);
+  body.append('terms', payload.terms ? '1' : '0');
+
+  const { data } = await api.post<ApiEnvelope<OrganizerApplicationPayload>>(
+    '/api/organizer-applications/mine',
+    body,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
+  return data.data;
+}
+
 export async function fetchOrganizerApplication(
   token: string,
 ): Promise<OrganizerApplicationState> {

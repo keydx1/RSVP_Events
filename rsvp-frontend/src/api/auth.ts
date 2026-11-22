@@ -55,7 +55,7 @@ export async function forgotPassword(email: string): Promise<string | null> {
   const { data } = await api.post<ApiEnvelope<null>>('/api/forgot-password', { email });
   return data.message;
 }
-//
+
 export async function resetPassword(payload: {
   token: string;
   email: string;

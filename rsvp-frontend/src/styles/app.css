@@ -424,6 +424,11 @@
     transition: color 0.15s ease, background-color 0.15s ease;
   }
 
+  .rsvp-back-link--icon {
+    gap: 0;
+    padding-right: 0.2rem;
+  }
+
   .rsvp-back-link__icon {
     display: grid;
     place-items: center;

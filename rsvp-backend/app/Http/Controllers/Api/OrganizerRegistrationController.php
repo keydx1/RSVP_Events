@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\OrganizerApplicationStatus;
+use App\Enums\RoleName;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreMyOrganizerApplicationRequest;
 use App\Http\Requests\StoreOrganizerApplicationRequest;
 use App\Http\Requests\UploadOrganizerProofRequest;
 use App\Models\OrganizerApplication;
@@ -21,6 +23,31 @@ class OrganizerRegistrationController extends Controller
     public function store(StoreOrganizerApplicationRequest $request)
     {
         $application = $this->registrations->create($request->validated());
+
+        $checkoutUrl = $this->maybeCheckout($application);
+
+        return ApiResponse::created(
+            $this->registrations->applicationPayload($application, $checkoutUrl),
+            'Application submitted. Please complete the payment.',
+        );
+    }
+
+    /**
+     * POST /api/organizer-applications/mine — a signed-in guest applies with
+     * the account they already have, so the email is never asked again.
+     */
+    public function storeForUser(StoreMyOrganizerApplicationRequest $request)
+    {
+        $user = $request->user('sanctum');
+
+        if ($user->roleName() !== RoleName::GUEST->value) {
+            return ApiResponse::error(
+                'This account already has an organizer area. Use renewal to extend it.',
+                422,
+            );
+        }
+
+        $application = $this->registrations->create($request->validated(), $user);
 
         $checkoutUrl = $this->maybeCheckout($application);
 

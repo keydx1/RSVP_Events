@@ -174,7 +174,7 @@ export function EventFormPage() {
             : 'The event starts as a draft until you publish it.'
         }
         actions={
-          <BackLink to="/organizer/events">Back to my events</BackLink>
+          <BackLink to="/organizer/events" label="Back to my events" />
         }
       />
 

@@ -66,7 +66,7 @@ export function EventReportsPage() {
       <PageHeader
         title="Reports & feedback"
         description={reportQuery.data.event.title}
-        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
         actions={
           <Button
             variant="secondary"

@@ -72,7 +72,7 @@ export function SignUpPage() {
       }
     >
       <div className="mb-4 flex justify-end">
-        <BackLink to="/login">Back to sign in</BackLink>
+        <BackLink to="/login" label="Back to sign in" />
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">

@@ -139,6 +139,7 @@ export function ExternalLinkButton({
 
 interface LinkButtonProps extends BaseProps {
   to: string;
+  ariaLabel?: string;
 }
 
 export function LinkButton({
@@ -148,11 +149,13 @@ export function LinkButton({
   icon,
   fullWidth = false,
   className,
+  ariaLabel,
   children,
 }: LinkButtonProps) {
   return (
     <Link
       to={to}
+      aria-label={ariaLabel}
       className={cn(
         BASE,
         VARIANTS[variant],

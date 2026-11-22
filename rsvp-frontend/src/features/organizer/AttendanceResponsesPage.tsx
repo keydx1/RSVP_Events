@@ -39,7 +39,7 @@ export function AttendanceResponsesPage() {
             <RefreshCw size={13} aria-hidden="true" /> Live · refreshes every 1s
           </span>
         }
-        actions={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        actions={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
       />
 
       <div className="grid gap-3 sm:grid-cols-3">

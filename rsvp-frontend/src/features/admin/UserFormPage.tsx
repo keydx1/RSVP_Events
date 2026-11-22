@@ -170,9 +170,8 @@ export function AdminUserFormPage() {
             size="sm"
             icon={<ArrowLeft size={15} aria-hidden="true" />}
             className="shadow-[var(--shadow-sm)] hover:bg-primary-tint hover:border-primary-strong/40 hover:text-primary-strong"
-          >
-            Back to users
-          </LinkButton>
+            ariaLabel="Back to users"
+          />
         }
       />
 

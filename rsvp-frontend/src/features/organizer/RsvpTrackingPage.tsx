@@ -121,7 +121,7 @@ export function RsvpTrackingPage() {
       <PageHeader
         title="RSVP dashboard"
         description="Who is attending, who cannot make it and why — updated automatically as guests respond."
-        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
         actions={
           <Button
             variant="secondary"

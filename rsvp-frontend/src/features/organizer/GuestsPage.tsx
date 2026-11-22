@@ -202,7 +202,7 @@ export function GuestsPage() {
       <PageHeader
         title="Guests"
         description="Everyone invited to this event, with their RSVP status."
-        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
         actions={
           <>
             <Button

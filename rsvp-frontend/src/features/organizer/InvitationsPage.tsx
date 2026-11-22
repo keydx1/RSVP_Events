@@ -70,7 +70,7 @@ export function InvitationsPage() {
       <PageHeader
         title="Invitations"
         description="Send every guest their personal invitation link, or share the public event link."
-        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
       />
 
       {eventQuery.data && (

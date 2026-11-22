@@ -153,7 +153,7 @@ export function EventDesignPage() {
       <PageHeader
         title="Theme & template"
         description="The invitation guests receive, and the theme that brands it. Both come straight from your libraries."
-        breadcrumb={<BackLink to={`/organizer/events/${eventId}`}>Back to event</BackLink>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
         actions={
           <LinkButton to={designHref} icon={<Pencil size={16} aria-hidden="true" />}>
             Edit design

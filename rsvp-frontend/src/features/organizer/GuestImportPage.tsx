@@ -81,7 +81,7 @@ export function GuestImportPage() {
       <PageHeader
         title="Import guests from CSV"
         description="Four steps: upload, map, preview, confirm."
-        breadcrumb={<BackLink to={`/organizer/events/${eventId}/guests`}>Back to guests</BackLink>}
+        breadcrumb={<BackLink to={`/organizer/events/${eventId}/guests`} label="Back to guests" />}
       />
 
       {/* Step indicator */}
