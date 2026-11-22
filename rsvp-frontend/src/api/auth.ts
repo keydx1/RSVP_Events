@@ -56,15 +56,9 @@ export async function forgotPassword(email: string): Promise<string | null> {
   return data.message;
 }
 
-export async function verifyResetCode(email: string, code: string): Promise<string | null> {
-  await ensureCsrf();
-  const { data } = await api.post<ApiEnvelope<null>>('/api/verify-reset-code', { email, code });
-  return data.message;
-}
-
 export async function resetPassword(payload: {
+  token: string;
   email: string;
-  code: string;
   password: string;
   password_confirmation: string;
 }): Promise<string | null> {

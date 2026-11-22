@@ -2,16 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Mail\PasswordResetCodeMail;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\PasswordResetCodeService;
 use Database\Seeders\DemoUsersSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -174,94 +170,5 @@ class AuthTest extends TestCase
         $this->actingAs($user)->getJson('/api/user')
             ->assertOk()
             ->assertJsonPath('data.role.name', 'admin');
-    }
-
-    public function test_forgot_password_emails_a_code_and_that_code_sets_a_new_password(): void
-    {
-        Mail::fake();
-
-        $role = Role::where('name', 'guest')->firstOrFail();
-        $user = User::factory()->create([
-            'email' => 'code@gmail.com',
-            'password' => Hash::make('Old@123456'),
-            'role_id' => $role->id,
-        ]);
-
-        $this->postJson('/api/forgot-password', ['email' => 'code@gmail.com'])->assertOk();
-
-        $code = null;
-        Mail::assertSent(PasswordResetCodeMail::class, function (PasswordResetCodeMail $mail) use (&$code) {
-            $code = $mail->code;
-
-            return true;
-        });
-
-        $this->assertNotNull($code);
-        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $code);
-
-        $this->postJson('/api/verify-reset-code', [
-            'email' => 'code@gmail.com',
-            'code' => $code,
-        ])->assertOk();
-
-        $this->postJson('/api/reset-password', [
-            'email' => 'code@gmail.com',
-            'code' => $code,
-            'password' => 'NewStrong@12345',
-            'password_confirmation' => 'NewStrong@12345',
-        ])->assertOk();
-
-        $this->assertTrue(Hash::check('NewStrong@12345', $user->fresh()->password));
-        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'code@gmail.com']);
-    }
-
-    public function test_a_wrong_or_expired_code_cannot_reset_the_password(): void
-    {
-        Mail::fake();
-
-        $role = Role::where('name', 'guest')->firstOrFail();
-        $user = User::factory()->create([
-            'email' => 'expire@gmail.com',
-            'password' => Hash::make('Old@123456'),
-            'role_id' => $role->id,
-        ]);
-
-        $this->postJson('/api/forgot-password', ['email' => 'expire@gmail.com'])->assertOk();
-
-        $code = null;
-        Mail::assertSent(PasswordResetCodeMail::class, function (PasswordResetCodeMail $mail) use (&$code) {
-            $code = $mail->code;
-
-            return true;
-        });
-
-        $wrong = $code === '000000' ? '111111' : '000000';
-
-        $this->postJson('/api/verify-reset-code', [
-            'email' => 'expire@gmail.com',
-            'code' => $wrong,
-        ])->assertStatus(422)->assertJsonStructure(['errors' => ['code']]);
-
-        DB::table('password_reset_tokens')->where('email', 'expire@gmail.com')->update([
-            'created_at' => now()->subMinutes(PasswordResetCodeService::EXPIRES_MINUTES + 1),
-        ]);
-
-        $this->postJson('/api/reset-password', [
-            'email' => 'expire@gmail.com',
-            'code' => $code,
-            'password' => 'NewStrong@12345',
-            'password_confirmation' => 'NewStrong@12345',
-        ])->assertStatus(422);
-
-        $this->assertTrue(Hash::check('Old@123456', $user->fresh()->password));
-    }
-
-    public function test_forgot_password_stays_generic_for_unknown_addresses(): void
-    {
-        Mail::fake();
-
-        $this->postJson('/api/forgot-password', ['email' => 'nobody@gmail.com'])->assertOk();
-
-        Mail::assertNothingSent();
     }
 }

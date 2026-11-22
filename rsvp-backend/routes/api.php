@@ -33,7 +33,6 @@ Route::get('/health', function () {
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1,register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle.login');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1,forgot');
-Route::post('/verify-reset-code', [AuthController::class, 'verifyResetCode'])->middleware('throttle:10,1,reset-verify');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1,reset');
 
 // Uploaded invitation photos. Public like the invitation itself: an <img> tag

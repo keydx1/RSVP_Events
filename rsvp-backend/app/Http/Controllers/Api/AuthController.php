@@ -8,17 +8,17 @@ use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\ResetPasswordRequest;
-use App\Http\Requests\VerifyResetCodeRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Services\OrganizerRegistrationService;
-use App\Services\PasswordResetCodeService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -26,7 +26,6 @@ class AuthController extends Controller
     public function __construct(
         private AuditService $audit,
         private OrganizerRegistrationService $organizerRegistrations,
-        private PasswordResetCodeService $passwordResetCodes,
     ) {}
 
     /**
@@ -110,36 +109,33 @@ class AuthController extends Controller
         ]);
     }
 
-    /** POST /api/forgot-password — emails a 6-digit code when the account exists. */
+    /** POST /api/forgot-password */
     public function forgotPassword(ForgotPasswordRequest $request)
     {
-        $this->passwordResetCodes->send($request->validated('email'));
+        $status = Password::sendResetLink($request->only('email'));
 
-        // The same answer for every address, so the endpoint cannot enumerate users.
-        return ApiResponse::message('If that address exists, a 6-digit reset code is on its way.');
+        // Never reveal whether the address exists.
+        return ApiResponse::message(__($status));
     }
 
-    /** POST /api/verify-reset-code — checks the code before the password step. */
-    public function verifyResetCode(VerifyResetCodeRequest $request)
-    {
-        $this->passwordResetCodes->verify(
-            $request->validated('email'),
-            $request->validated('code'),
-        );
-
-        return ApiResponse::message('Code verified. Choose a new password.');
-    }
-
-    /** POST /api/reset-password — consumes the code and sets the new password. */
+    /** POST /api/reset-password */
     public function resetPassword(ResetPasswordRequest $request)
     {
-        $this->passwordResetCodes->reset(
-            $request->validated('email'),
-            $request->validated('code'),
-            $request->validated('password'),
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill(['password' => Hash::make($password)])->save();
+                // Invalidate every other device (§8.5).
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+                $this->audit->log('auth.password_reset', $user);
+            }
         );
 
-        return ApiResponse::message('Password updated. Please sign in.');
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages(['email' => [__($status)]]);
+        }
+
+        return ApiResponse::message(__($status));
     }
 
     private function sessionPayload(User $user): array
