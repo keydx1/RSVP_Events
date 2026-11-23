@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -185,9 +186,14 @@ export function RequirementsStep({
       )}
 
       <div className="flex gap-2">
-        <Button type="button" variant="secondary" onClick={onBack} fullWidth>
-          Back
-        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={onBack}
+          aria-label="Back"
+          className="shrink-0 px-3"
+          icon={<ArrowLeft size={16} aria-hidden="true" />}
+        />
         <Button type="submit" fullWidth loading={submitting}>
           {submitting ? 'Checking your ID…' : 'Continue to payment'}
         </Button>

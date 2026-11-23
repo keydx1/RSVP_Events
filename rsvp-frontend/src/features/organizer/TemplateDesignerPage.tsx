@@ -1039,7 +1039,7 @@ export function TemplateDesignerPage() {
             : 'Pick a design, add a photo, choose portrait or landscape, make it yours, then save and apply it to the event.'
         }
         breadcrumb={
-          <BackLink to={backHref}>{backLabel}</BackLink>
+          <BackLink to={backHref} label={backLabel} />
         }
         actions={
           <>
@@ -1100,10 +1100,9 @@ export function TemplateDesignerPage() {
               to={backHref}
               size="sm"
               variant="ghost"
+              ariaLabel="Back"
               icon={<ChevronLeft size={14} aria-hidden="true" />}
-            >
-              Back
-            </LinkButton>
+            />
             <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
             <Button
               size="sm"
