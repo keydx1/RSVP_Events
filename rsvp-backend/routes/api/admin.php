@@ -81,6 +81,7 @@ Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(functi
         Route::patch('organizer-applications/{application}/approve', [OrganizerApplicationController::class, 'approve']);
         Route::patch('organizer-applications/{application}/reject', [OrganizerApplicationController::class, 'reject']);
         Route::patch('organizer-applications/{application}/release-reference', [OrganizerApplicationController::class, 'releaseReference']);
+        Route::delete('organizer-applications/{application}', [OrganizerApplicationController::class, 'destroy']);
     });
 
     // A12

@@ -10,6 +10,7 @@ import {
   startOrganizerCheckout,
   uploadOrganizerProof,
 } from '@/api/organizerRegistration';
+import { verifyGcashReceipt } from '@/lib/imageVerification';
 import { toast } from '@/stores/toastStore';
 import type { OrganizerApplicationState, OrganizerPaymentConfig } from '@/types/organizer';
 
@@ -18,13 +19,14 @@ const PHONE_RE = /^(09|\+639)\d{9}$/;
 const ACCEPTED = [
   'Original GCash receipt screenshot ("Send Money" / "Express Send")',
   'Amount exactly ₱1.00 and recipient 09270377666',
-  '13–20-digit GCash reference number, clear and uncropped',
+  'A reference number that matches the receipt screenshot',
   'Status Completed / Successful with a recent date and time',
 ];
 
 const REJECTED = [
   'Maya, GrabPay, bank transfer or QR Ph receipts',
   'GCash payments still Pending or Processing',
+  'A reference number that is not printed on the screenshot',
   'A different amount, recipient number or account name',
   'Blurred, cropped or edited screenshots',
   'A reference or screenshot already used on another application',
@@ -48,6 +50,7 @@ export function PaymentStep({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState('');
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(payment.checkout_url ?? null);
   const [startingCheckout, setStartingCheckout] = useState(false);
 
@@ -71,7 +74,31 @@ export function PaymentStep({
     if (!validate() || !proof) return;
 
     setSubmitting(true);
+    setStatus('Checking your GCash receipt…');
     try {
+      // The screenshot itself must be a GCash receipt and must print the
+      // reference that was typed, so a non-GCash receipt or a made-up
+      // reference is rejected before anything reaches the server.
+      let check;
+      try {
+        check = await verifyGcashReceipt(proof, {
+          reference,
+          amountCentavos: payment.amount,
+        });
+      } catch {
+        setErrors({
+          proof:
+            'We could not read this screenshot. Check your connection and upload a clear GCash receipt image.',
+        });
+        return;
+      }
+
+      if (!check.ok) {
+        setErrors({ proof: check.error });
+        return;
+      }
+
+      setStatus('Submitting your receipt…');
       const state = await uploadOrganizerProof(token, {
         proof,
         gcash_reference: reference,
@@ -91,6 +118,7 @@ export function PaymentStep({
       setFormError(Object.keys(next).length ? null : apiError.message);
     } finally {
       setSubmitting(false);
+      setStatus('');
     }
   }
 
@@ -206,7 +234,12 @@ export function PaymentStep({
             )}
           </Field>
 
-          <Field label="GCash receipt screenshot" error={errors.proof} hint="JPG, PNG or WebP up to 5 MB." required>
+          <Field
+            label="GCash receipt screenshot"
+            error={errors.proof}
+            hint="JPG, PNG or WebP up to 5 MB. We check that it is a GCash receipt and that the reference matches."
+            required
+          >
             {(ids) => (
               <div>
                 <input
@@ -239,7 +272,7 @@ export function PaymentStep({
           )}
 
           <Button type="submit" fullWidth loading={submitting}>
-            {submitLabel}
+            {submitting && status ? status : submitLabel}
           </Button>
         </form>
       </Card>

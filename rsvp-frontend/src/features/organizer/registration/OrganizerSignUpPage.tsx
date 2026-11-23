@@ -15,6 +15,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/stores/authStore';
 import { roleHome } from '@/lib/roleHome';
+import { verifyGovernmentId } from '@/lib/imageVerification';
 import { GMAIL_RE, isStrongPassword, namesMatch } from '@/lib/validators';
 import type { OrganizerApplicationPayload, OrganizerApplicationState } from '@/types/organizer';
 
@@ -153,17 +154,38 @@ export function OrganizerSignUpPage() {
 
   async function submitApplication() {
     setFormError(null);
-    if (!validateRequirements() || !requirements.valid_id) return;
+    if (!validateRequirements()) return;
+
+    const validId = requirements.valid_id;
+    if (!validId) return;
 
     setSubmitting(true);
     try {
+      // Read the picture before creating the account: an image that is not a
+      // readable government ID in the applicant's name is rejected outright.
+      let idCheck;
+      try {
+        idCheck = await verifyGovernmentId(validId, applicant.name);
+      } catch {
+        setErrors({
+          valid_id:
+            'We could not read this image. Check your connection and upload a clear photo of your government ID.',
+        });
+        return;
+      }
+
+      if (!idCheck.ok) {
+        setErrors({ valid_id: idCheck.error });
+        return;
+      }
+
       const created = skipAccount
         ? await createMyOrganizerApplication({
             phone: requirements.phone.trim(),
             organization_name: requirements.organization_name.trim(),
             event_types: requirements.event_types,
             valid_id_name: requirements.valid_id_name.trim(),
-            valid_id: requirements.valid_id,
+            valid_id: validId,
             terms: requirements.terms,
           })
         : await createOrganizerApplication({
@@ -175,7 +197,7 @@ export function OrganizerSignUpPage() {
             organization_name: requirements.organization_name.trim(),
             event_types: requirements.event_types,
             valid_id_name: requirements.valid_id_name.trim(),
-            valid_id: requirements.valid_id,
+            valid_id: validId,
             terms: requirements.terms,
           });
 

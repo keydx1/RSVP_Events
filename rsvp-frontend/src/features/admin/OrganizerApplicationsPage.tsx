@@ -5,6 +5,7 @@ import {
   FileImage,
   RefreshCw,
   ShieldAlert,
+  Trash2,
   Undo2,
   XCircle,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import {
   approveOrganizerApplication,
+  deleteOrganizerApplication,
   listOrganizerApplications,
   rejectOrganizerApplication,
   releaseOrganizerReference,
@@ -76,6 +78,7 @@ export function AdminOrganizerApplicationsPage() {
   const [releaseApp, setReleaseApp] = useState<AdminOrganizerApplication | null>(null);
   const [rejectApp, setRejectApp] = useState<AdminOrganizerApplication | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [deleteApp, setDeleteApp] = useState<AdminOrganizerApplication | null>(null);
 
   const params = {
     page,
@@ -119,6 +122,18 @@ export function AdminOrganizerApplicationsPage() {
     onSuccess: () => {
       toast.success('GCash reference released.');
       setReleaseApp(null);
+      invalidate();
+    },
+    onError: (mutationError) => toast.error(toApiError(mutationError).message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteOrganizerApplication(id),
+    onSuccess: () => {
+      toast.success('Application deleted.');
+      setDeleteApp(null);
+      // The last row on a later page would leave an empty table behind.
+      if (data?.items.length === 1 && page > 1) setPage(page - 1);
       invalidate();
     },
     onError: (mutationError) => toast.error(toApiError(mutationError).message),
@@ -298,6 +313,15 @@ export function AdminOrganizerApplicationsPage() {
                             <Undo2 size={15} aria-hidden="true" />
                           </button>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={() => setDeleteApp(application)}
+                          className="rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-danger-bg hover:text-danger"
+                          aria-label={`Delete application for ${application.full_name}`}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                        </button>
                       </div>
                     </TD>
                   </TR>
@@ -477,6 +501,17 @@ export function AdminOrganizerApplicationsPage() {
         loading={releaseMutation.isPending}
         onCancel={() => setReleaseApp(null)}
         onConfirm={() => releaseApp && releaseMutation.mutate(releaseApp.id)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteApp)}
+        title="Delete this application?"
+        message={`This permanently removes ${deleteApp?.full_name ?? 'this applicant'}'s application, its GCash reference and the uploaded ID/receipt files. The account, payments and any active organizer access are kept.`}
+        confirmLabel="Delete application"
+        typedConfirmation={deleteApp?.status === 'paid' ? 'DELETE' : undefined}
+        loading={deleteMutation.isPending}
+        onCancel={() => setDeleteApp(null)}
+        onConfirm={() => deleteApp && deleteMutation.mutate(deleteApp.id)}
       />
     </>
   );

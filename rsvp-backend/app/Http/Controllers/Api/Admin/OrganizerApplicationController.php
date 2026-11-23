@@ -72,6 +72,14 @@ class OrganizerApplicationController extends Controller
         );
     }
 
+    /** DELETE /api/admin/organizer-applications/{application} */
+    public function destroy(OrganizerApplication $application)
+    {
+        $this->registrations->delete($application);
+
+        return ApiResponse::message('Application deleted.');
+    }
+
     /** GET /api/admin/organizer-applications/{application}/proof — private receipt preview. */
     public function proof(OrganizerApplication $application): StreamedResponse
     {

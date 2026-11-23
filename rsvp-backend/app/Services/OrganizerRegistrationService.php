@@ -465,6 +465,33 @@ class OrganizerRegistrationService
     }
 
     /**
+     * Admin-only: remove an application and its private ID/receipt files.
+     * The account, payments and subscription are kept.
+     */
+    public function delete(OrganizerApplication $application): void
+    {
+        $snapshot = $application->only([
+            'user_id', 'application_token', 'full_name', 'email', 'organization_name',
+            'status', 'amount', 'gcash_reference', 'proof_hash',
+        ]);
+
+        DB::transaction(function () use ($application, $snapshot) {
+            $this->audit->log('organizer.application_deleted', $application, $snapshot, []);
+
+            $paths = array_values(array_filter([
+                $application->proof_path,
+                $application->valid_id_path,
+            ]));
+
+            $application->delete();
+
+            if ($paths) {
+                Storage::disk('local')->delete($paths);
+            }
+        });
+    }
+
+    /**
      * Record a verified gateway payment and activate the application.
      * Returns false for amount/currency mismatches (never activates).
      *

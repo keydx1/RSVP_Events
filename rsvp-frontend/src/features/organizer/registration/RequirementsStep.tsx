@@ -63,6 +63,7 @@ export function RequirementsStep({
           <li>• At least one event type you will host</li>
           <li>• The full name printed on the valid government ID</li>
           <li>• One valid government ID (JPG, PNG or WebP, up to 5 MB)</li>
+          <li>• The ID image is checked to confirm it is a real government ID</li>
           <li>• Acceptance of the Terms of Service and Privacy Policy</li>
         </ul>
       </div>
@@ -146,7 +147,7 @@ export function RequirementsStep({
       <Field
         label="Valid government ID"
         error={errors.valid_id}
-        hint="Kept private. Never shown to guests."
+        hint="Kept private. Never shown to guests. We read the image to check it is a valid government ID in your name."
         required
       >
         {(ids) => (
@@ -188,7 +189,7 @@ export function RequirementsStep({
           Back
         </Button>
         <Button type="submit" fullWidth loading={submitting}>
-          Continue to payment
+          {submitting ? 'Checking your ID…' : 'Continue to payment'}
         </Button>
       </div>
     </form>

@@ -193,3 +193,8 @@ export async function releaseOrganizerReference(
   );
   return data.data;
 }
+
+export async function deleteOrganizerApplication(id: number): Promise<void> {
+  await ensureCsrf();
+  await api.delete(`/api/admin/organizer-applications/${id}`);
+}
