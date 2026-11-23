@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LoginPage } from './LoginPage';
@@ -71,6 +71,19 @@ describe('login page role selector', () => {
     // The login screen carries no role-selection copy: the account decides it.
     expect(screen.queryByText(/role is detected automatically/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/\b(pick|choose|select)\b[^.]{0,24}\brole\b/i)).not.toBeInTheDocument();
+  });
+
+  it('does not show required errors when a link takes focus from the empty form', () => {
+    renderLogin();
+
+    // The email field is auto-focused; clicking the organizer link blurs it.
+    // That must not surface "Email is required." before anything is submitted.
+    const email = screen.getByLabelText(/^Email/);
+    email.focus();
+    fireEvent.blur(email);
+
+    expect(screen.queryByText('Email is required.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Password is required.')).not.toBeInTheDocument();
   });
 
   it('links to organizer registration from the login card', () => {

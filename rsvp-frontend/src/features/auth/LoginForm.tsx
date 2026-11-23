@@ -49,7 +49,13 @@ export function LoginForm() {
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '', remember: false },
-    mode: 'onBlur',
+    // Validate on submit, not on blur: the email field is auto-focused, so
+    // clicking any link on the card (e.g. "Register as an organizer") would
+    // otherwise blur an empty field and flash "Email is required." at the
+    // visitor before they typed anything. The live @gmail.com hint still runs
+    // off `watch` while typing.
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
   });
 
   const emailValue = watch('email') ?? '';
