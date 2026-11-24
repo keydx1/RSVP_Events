@@ -12,7 +12,7 @@ function setSession(status: 'idle' | 'loading' | 'authenticated' | 'guest', role
 }
 
 beforeEach(() => {
-  useAuthStore.setState({ user: null, role: null, permissions: [], status: 'idle' });
+  useAuthStore.setState({ user: null, role: null, permissions: [], organizer: null, status: 'idle' });
 });
 
 function renderAt(path: string, element: ReactElement) {
@@ -23,6 +23,7 @@ function renderAt(path: string, element: ReactElement) {
         <Route path="/login" element={<p>login page</p>} />
         <Route path="/admin/dashboard" element={<p>admin home</p>} />
         <Route path="/organizer/dashboard" element={<p>organizer home</p>} />
+        <Route path="/organizer/renew" element={<p>renew page</p>} />
         <Route path="/guest/invitations" element={<p>guest home</p>} />
       </Routes>
     </MemoryRouter>,
@@ -151,6 +152,26 @@ describe('RequireRole', () => {
     renderAt('/admin/dashboard', adminOnly);
 
     expect(screen.getByText('organizer home')).toBeInTheDocument();
+  });
+
+  it('cuts organizer access the moment the 30-day countdown reaches zero', () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      role: 'organizer',
+      user: null,
+      permissions: [],
+      organizer: { status: 'active', until: new Date(Date.now() - 1_000).toISOString() },
+    });
+
+    renderAt(
+      '/organizer/dashboard',
+      <Route element={<RequireRole allow={['organizer', 'admin']} />}>
+        <Route path="/organizer/dashboard" element={<p>organizer area</p>} />
+      </Route>,
+    );
+
+    expect(screen.getByText('renew page')).toBeInTheDocument();
+    expect(screen.queryByText('organizer area')).not.toBeInTheDocument();
   });
 
   it('bounces an anonymous visitor to the login page', () => {

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
@@ -8,6 +8,44 @@ import type { PermissionName, RoleName } from '@/types/enums';
 //
 function FullPageLoader({ label }: { label: string }) {
   return <LoadingScreen label={label} />;
+}
+
+/** setTimeout is capped at a signed 32-bit delay (~24.8 days), so long waits re-arm. */
+const MAX_TIMEOUT_MS = 2_147_000_000;
+
+/**
+ * Flips to true the moment a timestamp passes. The API enforces the same
+ * cutoff, so this only closes the gap between the last request and the tick.
+ */
+function useExpiryReached(until: string | null | undefined, enabled: boolean): boolean {
+  const endsAt = enabled && until ? new Date(until).getTime() : Number.NaN;
+  const [reached, setReached] = useState(() => !Number.isNaN(endsAt) && endsAt <= Date.now());
+
+  useEffect(() => {
+    if (Number.isNaN(endsAt)) {
+      setReached(false);
+      return;
+    }
+
+    let timer: number | undefined;
+
+    const check = () => {
+      if (endsAt <= Date.now()) {
+        setReached(true);
+        return;
+      }
+
+      timer = window.setTimeout(check, Math.min(endsAt - Date.now() + 500, MAX_TIMEOUT_MS));
+    };
+
+    check();
+
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [endsAt]);
+
+  return reached;
 }
 
 /** Requires a session; otherwise bounces to /login remembering where we were. */
@@ -29,6 +67,7 @@ export function RequireAuth() {
 /** Requires a session with one of the allowed roles. */
 export function RequireRole({ allow }: { allow: RoleName[] }) {
   const { status, role, organizer } = useAuth();
+  const expiryReached = useExpiryReached(organizer?.until, role === 'organizer');
 
   if (status === 'idle' || status === 'loading') {
     return <FullPageLoader label="Checking your permissions…" />;
@@ -44,8 +83,9 @@ export function RequireRole({ allow }: { allow: RoleName[] }) {
     return <Navigate to={roleHome(role, organizer)} replace />;
   }
 
-  // An expired paid month blocks the workspace until it is renewed.
-  if (role === 'organizer' && organizer?.status === 'expired') {
+  // An expired paid month blocks the workspace until it is renewed — both when
+  // the session already says so and the instant the live countdown reaches zero.
+  if (role === 'organizer' && (organizer?.status === 'expired' || expiryReached)) {
     return <Navigate to="/organizer/renew" replace />;
   }
 

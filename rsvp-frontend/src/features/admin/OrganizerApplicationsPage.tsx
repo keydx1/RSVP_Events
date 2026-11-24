@@ -31,6 +31,7 @@ import {
 } from '@/api/organizerRegistration';
 import { toApiError } from '@/api/client';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useNow } from '@/hooks/useNow';
 import { usePagination } from '@/hooks/usePagination';
 import { QUERY_KEYS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/formatters';
@@ -66,6 +67,55 @@ function money(cents: number | null): string {
   return cents === null ? '—' : `₱${(cents / 100).toFixed(2)}`;
 }
 
+/** Live remaining time on the 30-day organizer window. */
+function SubscriptionTimer({
+  until,
+  status,
+  now,
+}: {
+  until: string | null;
+  status: OrganizerApplicationStatus;
+  now: number;
+}) {
+  if (!until) {
+    const waiting = status === 'payment_pending' || status === 'pending_review';
+    return (
+      <span className="block text-xs text-muted">
+        {waiting ? 'Starts after activation' : '—'}
+      </span>
+    );
+  }
+
+  const remainingMs = new Date(until).getTime() - now;
+  if (Number.isNaN(remainingMs)) {
+    return <span className="block text-xs text-muted">—</span>;
+  }
+
+  const ended = remainingMs <= 0;
+  const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
+  const days = Math.floor(totalSeconds / 86_400);
+  const hours = Math.floor((totalSeconds % 86_400) / 3_600);
+  const minutes = Math.floor((totalSeconds % 3_600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (value: number) => String(value).padStart(2, '0');
+
+  return (
+    <span className="block">
+      <span
+        className={[
+          'block font-mono text-xs font-semibold tabular-nums',
+          ended ? 'text-danger' : days < 3 ? 'text-primary-strong' : 'text-ink',
+        ].join(' ')}
+      >
+        {ended
+          ? 'Expired'
+          : `${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`}
+      </span>
+      <span className="block text-xs text-muted">Until {formatDateTime(until)}</span>
+    </span>
+  );
+}
+
 export function AdminOrganizerApplicationsPage() {
   const queryClient = useQueryClient();
   const { page, setPage, perPage } = usePagination();
@@ -91,6 +141,9 @@ export function AdminOrganizerApplicationsPage() {
     queryKey: QUERY_KEYS.adminOrganizerApplications(params),
     queryFn: () => listOrganizerApplications(params),
   });
+
+  // One ticking clock for every row keeps the countdowns in sync.
+  const now = useNow();
 
   const invalidate = () =>
     void queryClient.invalidateQueries({ queryKey: ['admin', 'organizer-applications'] });
@@ -188,7 +241,7 @@ export function AdminOrganizerApplicationsPage() {
         />
 
         {isLoading ? (
-          <TableSkeleton columns={6} />
+          <TableSkeleton columns={7} />
         ) : isError ? (
           <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />
         ) : !data?.items.length ? (
@@ -204,6 +257,7 @@ export function AdminOrganizerApplicationsPage() {
                 <TH>Organization</TH>
                 <TH>GCash payment</TH>
                 <TH>Status</TH>
+                <TH>30-day access</TH>
                 <TH>Submitted</TH>
                 <TH className="text-right">Review</TH>
               </THead>
@@ -250,6 +304,13 @@ export function AdminOrganizerApplicationsPage() {
                           {application.rejection_reason}
                         </span>
                       )}
+                    </TD>
+                    <TD>
+                      <SubscriptionTimer
+                        until={application.organizer_until}
+                        status={application.status}
+                        now={now}
+                      />
                     </TD>
                     <TD className="text-xs text-muted">{formatDateTime(application.created_at)}</TD>
                     <TD>
