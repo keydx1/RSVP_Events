@@ -13,7 +13,7 @@ import { BrandMark, BrandWordmark } from '@/components/layout/Brand';
 export function LoadingScreen({ label = 'Loading…' }: { label?: string }) {
   return (
     <div
-      className="relative grid min-h-screen place-items-center overflow-hidden bg-bg px-6 py-10"
+      className="relative grid min-h-dvh place-items-center overflow-hidden bg-bg px-6 py-10"
       /* 100dvh where supported, 100vh from the class above where it is not. */
       style={{ minHeight: '100dvh' }}
       role="status"

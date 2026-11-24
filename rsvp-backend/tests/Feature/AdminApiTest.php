@@ -153,6 +153,19 @@ class AdminApiTest extends TestCase
             ->assertJsonPath('data.totals.events', 2);
     }
 
+    public function test_audit_log_survives_an_actor_whose_account_was_deleted(): void
+    {
+        $actor = User::factory()->guest()->create(['email' => 'gone-actor@gmail.com']);
+
+        \Illuminate\Support\Facades\Auth::setUser($actor);
+        $actor->delete();
+
+        $log = app(\App\Services\AuditService::class)->log('test.actor_missing');
+
+        $this->assertNull($log->user_id);
+        $this->assertDatabaseHas('audit_logs', ['id' => $log->id, 'action' => 'test.actor_missing']);
+    }
+
     public function test_audit_log_records_admin_writes(): void
     {
         $this->actingAs($this->admin)->postJson('/api/admin/categories', ['name' => 'Audited'])->assertStatus(201);

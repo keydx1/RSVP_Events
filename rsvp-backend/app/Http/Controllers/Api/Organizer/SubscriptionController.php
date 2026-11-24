@@ -19,7 +19,7 @@ class SubscriptionController extends Controller
     {
         $user = $request->user('sanctum');
         $application = OrganizerApplication::where('user_id', $user->id)
-            ->whereIn('status', ['payment_pending', 'pending_review'])
+            ->where('status', 'payment_pending')
             ->latest('id')
             ->first();
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,8 +16,18 @@ class AuditService
     {
         $request = request();
 
+        $actorId = Auth::id();
+
+        // A session can outlive the account it points at: an admin deleted the
+        // user, or the database was re-seeded. The audit row must still be
+        // written, so a vanished actor is stored as "no user" instead of
+        // failing the whole request with a foreign key error.
+        if ($actorId !== null && ! User::whereKey($actorId)->exists()) {
+            $actorId = null;
+        }
+
         return AuditLog::create([
-            'user_id' => Auth::id(),
+            'user_id' => $actorId,
             'action' => $action,
             'entity_type' => $entity ? $entity::class : null,
             'entity_id' => $entity?->getKey(),

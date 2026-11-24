@@ -12,7 +12,7 @@ class OrganizerApplicationResource extends JsonResource
         $claimedElsewhere = $this->gcash_reference
             ? \App\Models\OrganizerApplication::where('gcash_reference', $this->gcash_reference)
                 ->where('id', '!=', $this->id)
-                ->whereIn('status', ['paid', 'pending_review'])
+                ->where('status', 'paid')
                 ->exists()
             : false;
 

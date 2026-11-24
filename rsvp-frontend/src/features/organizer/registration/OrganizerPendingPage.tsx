@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Clock, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, RefreshCw, XCircle } from 'lucide-react';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { ErrorState, Skeleton } from '@/components/ui/States';
 import { PaymentStep } from './PaymentStep';
 import {
   fetchMyOrganizerApplication,
   fetchOrganizerApplication,
 } from '@/api/organizerRegistration';
+import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/stores/authStore';
 import { QUERY_KEYS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/formatters';
@@ -18,7 +20,6 @@ import type { OrganizerApplicationStatus } from '@/types/organizer';
 
 const TONES: Record<string, BadgeTone> = {
   payment_pending: 'neutral',
-  pending_review: 'info',
   paid: 'success',
   rejected: 'danger',
   expired: 'neutral',
@@ -27,7 +28,6 @@ const TONES: Record<string, BadgeTone> = {
 
 const MESSAGES: Record<string, string> = {
   payment_pending: 'Waiting for your GCash payment. Pay exactly ₱1.00, then upload the receipt below.',
-  pending_review: 'Payment received. Your organizer access activates automatically.',
   paid: 'Payment received. Your organizer access is active — opening your workspace…',
   rejected: 'This application was rejected. Check the reason below.',
   expired: 'This application has expired.',
@@ -38,6 +38,11 @@ export function OrganizerPendingPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const bootstrap = useAuthStore((state) => state.bootstrap);
+  const { status: authStatus } = useAuth();
+
+  // The application token is the credential here, so an applicant who has not
+  // paid yet reaches this page without any session at all.
+  const authenticated = authStatus === 'authenticated';
 
   const token = useMemo(() => {
     return params.get('token') ?? sessionStorage.getItem('organizer_application_token');
@@ -50,9 +55,10 @@ export function OrganizerPendingPage() {
     queryKey: QUERY_KEYS.organizerApplication(token),
     queryFn: () =>
       token ? fetchOrganizerApplication(token) : fetchMyOrganizerApplication(),
+    enabled: Boolean(token) || authenticated,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      const open = status === 'payment_pending' || status === 'pending_review';
+      const open = status === 'payment_pending';
       const withinWindow = Date.now() - startedAt.current < 10 * 60 * 1000;
       return open && withinWindow ? 5000 : false;
     },
@@ -72,9 +78,27 @@ export function OrganizerPendingPage() {
     sessionStorage.removeItem('organizer_application_token');
     void (async () => {
       await bootstrap();
-      navigate('/organizer/dashboard', { replace: true });
+      // A verified receipt signs the applicant in; a gateway payment settled in
+      // another tab does not, so those applicants sign in with their password.
+      navigate(
+        useAuthStore.getState().status === 'authenticated'
+          ? '/organizer/welcome'
+          : '/login',
+        { replace: true },
+      );
     })();
   }, [data?.status, bootstrap, navigate]);
+
+  // No token to resume and nobody signed in yet: wait for the session check
+  // before bouncing, otherwise a refresh sends a signed-in applicant back to
+  // the form to upload their valid ID a second time.
+  if (!token && !authenticated) {
+    if (authStatus === 'idle' || authStatus === 'loading') {
+      return <LoadingScreen label="Checking your application…" />;
+    }
+
+    return <Navigate to="/sign-up/organizer" replace />;
+  }
 
   if (isLoading) {
     return (
@@ -101,7 +125,7 @@ export function OrganizerPendingPage() {
     { label: 'Guest account created', done: status !== 'none' },
     {
       label: 'GCash proof submitted',
-      done: ['pending_review', 'paid', 'rejected'].includes(status),
+      done: ['paid', 'rejected'].includes(status),
     },
     { label: 'Organizer access active', done: status === 'paid' },
   ];
@@ -154,13 +178,6 @@ export function OrganizerPendingPage() {
           </div>
         )}
 
-        {status === 'pending_review' && (
-          <p className="mt-4 flex items-center gap-2 rounded-[var(--radius-sm)] border border-line bg-surface p-3 text-sm text-muted">
-            <ShieldCheck size={16} aria-hidden="true" className="shrink-0 text-primary-strong" />
-            This page refreshes every few seconds. You may close it and sign in later.
-          </p>
-        )}
-
         {status === 'none' && (
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => navigate('/sign-up/organizer')}>
@@ -207,7 +224,12 @@ export function OrganizerPendingPage() {
             sessionStorage.removeItem('organizer_application_token');
             void (async () => {
               await bootstrap();
-              navigate('/organizer/dashboard', { replace: true });
+              navigate(
+                useAuthStore.getState().status === 'authenticated'
+                  ? '/organizer/welcome'
+                  : '/login',
+                { replace: true },
+              );
             })();
           }}
           submitLabel="Submit GCash receipt"

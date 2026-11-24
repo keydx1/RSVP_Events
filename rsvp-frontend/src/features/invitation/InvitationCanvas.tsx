@@ -231,6 +231,7 @@ export function InvitationCanvas({
   onPhotoFrameChange,
   onBackgroundPhotoDismiss,
   onBackgroundFocus,
+  themeAccent,
 }: {
   design: InvitationDesign;
   event: Event;
@@ -254,8 +255,13 @@ export function InvitationCanvas({
   onBackgroundPhotoDismiss?: () => void;
   /** Reports a click on empty canvas space, selecting the background. */
   onBackgroundFocus?: () => void;
+  /** Event theme colour for ornaments and rules; the design palette is the fallback. */
+  themeAccent?: string | null;
 }) {
   const { palette } = design;
+  // The event's theme can brand the template's accent details (rules, frames,
+  // dots) so the generated link carries both the design and the theme colour.
+  const accent = themeAccent ?? palette.accent;
   /* One pairing drives every text role: headline, body, eyebrow/footer, meta. */
   const type = getFontPairing(design.font);
   const when = formatDateTime(event.starts_at);
@@ -338,7 +344,7 @@ export function InvitationCanvas({
         style={{
           position: 'absolute',
           inset: '1rem',
-          border: `1px solid ${palette.accent}`,
+          border: `1px solid ${accent}`,
           borderRadius: 10,
           pointerEvents: 'none',
         }}
@@ -349,7 +355,7 @@ export function InvitationCanvas({
         style={{
           position: 'absolute',
           inset: '1.35rem',
-          border: `1px solid ${palette.accent}`,
+          border: `1px solid ${accent}`,
           opacity: 0.45,
           borderRadius: 8,
           pointerEvents: 'none',
@@ -363,7 +369,7 @@ export function InvitationCanvas({
       <span
         key="band-top"
         aria-hidden="true"
-        style={{ position: 'absolute', inset: '0 0 auto 0', height: 8, background: palette.accent }}
+        style={{ position: 'absolute', inset: '0 0 auto 0', height: 8, background: accent }}
       />,
       <span
         key="band-bottom"
@@ -385,7 +391,7 @@ export function InvitationCanvas({
           width: '46%',
           aspectRatio: '1 / 1',
           borderRadius: '50%',
-          background: palette.accent,
+          background: accent,
           opacity: 0.35,
         }}
       />,
@@ -411,7 +417,7 @@ export function InvitationCanvas({
     width: `clamp(${width * 0.75}px, ${(width / 5).toFixed(1)}cqw, ${width * 1.6}px)`,
     height: 1,
     margin: design.align === 'center' ? '0 auto' : 0,
-    background: palette.accent,
+    background: accent,
     opacity: 0.8,
   });
 
@@ -602,8 +608,8 @@ export function InvitationCanvas({
               ? { touchAction: 'none', cursor: 'grab' }
               : {}),
             ...(isLandscape
-              ? { borderRight: `1px solid ${palette.accent}` }
-              : { borderBottom: `1px solid ${palette.accent}` }),
+              ? { borderRight: `1px solid ${accent}` }
+              : { borderBottom: `1px solid ${accent}` }),
             ...photoShift,
           }}
         >
@@ -748,7 +754,7 @@ export function InvitationCanvas({
           style={{
             marginTop: isLandscape ? 'min(1.1cqw, 0.7rem)' : 'clamp(0.45rem, 1.8cqw, 0.95rem)',
             paddingTop: isLandscape ? 'min(1.1cqw, 0.7rem)' : 'clamp(0.55rem, 1.8cqw, 0.95rem)',
-            borderTop: `1px solid ${palette.accent}`,
+            borderTop: `1px solid ${accent}`,
             display: 'flex',
             flexDirection: 'column',
             gap: '0.35rem',

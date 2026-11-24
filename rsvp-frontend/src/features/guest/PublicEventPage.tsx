@@ -7,6 +7,8 @@ import { LinkButton } from '@/components/ui/Button';
 import { ErrorState, Skeleton } from '@/components/ui/States';
 import { InvitationCanvas } from '@/features/invitation/InvitationCanvas';
 import { EventBanner, bannerFromEvent } from '@/features/invitation/EventBanner';
+import { ThemeRibbon } from '@/features/invitation/ThemeRibbon';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { AttendanceConfirmation } from '@/features/invitation/AttendanceConfirmation';
 import { getPublicEvent, submitPublicAttendance } from '@/api/invitations';
 import { APP_NAME } from '@/lib/constants';
@@ -53,7 +55,12 @@ export function PublicEventPage() {
   const landscape = template?.design?.orientation === 'landscape';
 
   return (
-    <div className="min-h-screen bg-bg px-4 py-8 sm:py-12">
+    <div className="relative min-h-dvh bg-bg px-4 py-8 sm:py-12">
+      {/* Top-right display switch, the same placement the account screens use. */}
+      <div className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10">
+        <ThemeToggle />
+      </div>
+
       <div className={`mx-auto space-y-4 ${landscape ? 'max-w-[880px]' : 'max-w-[560px]'}`}>
         <p className="text-center text-xs font-semibold tracking-[0.24em] text-muted uppercase">
           {APP_NAME}
@@ -62,7 +69,11 @@ export function PublicEventPage() {
         <EventBanner banner={bannerFromEvent(event)} />
 
         {template?.design ? (
-          <InvitationCanvas design={template.design} event={event} />
+          <InvitationCanvas
+            design={template.design}
+            event={event}
+            themeAccent={theme?.colors?.accent ?? null}
+          />
         ) : (
           <section
             className="rounded-[var(--radius-lg)] border border-line p-6 text-center sm:p-8"
@@ -78,6 +89,9 @@ export function PublicEventPage() {
             {event.description && <p className="mt-3 text-sm text-muted">{event.description}</p>}
           </section>
         )}
+
+        {/* Theme colours sit below the template on every generated link. */}
+        <ThemeRibbon theme={theme} />
 
         {/* The shared link collects attendance without requiring an account. */}
         <AttendanceConfirmation

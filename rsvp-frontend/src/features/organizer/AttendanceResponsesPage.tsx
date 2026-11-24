@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, RefreshCw, UserCheck, UserX, Users } from 'lucide-react';
+import { CalendarCheck, UserCheck, UserX, Users } from 'lucide-react';
 import { BackLink } from '@/components/ui/BackLink';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card, CardHeader, StatCard } from '@/components/ui/Card';
@@ -34,11 +34,6 @@ export function AttendanceResponsesPage() {
       <PageHeader
         title="Attendance responses"
         description="Everyone who confirmed through the event's generated links — attending, not attending and why."
-        breadcrumb={
-          <span className="flex items-center gap-1 text-xs text-muted">
-            <RefreshCw size={13} aria-hidden="true" /> Live · refreshes every 1s
-          </span>
-        }
         actions={<BackLink to={`/organizer/events/${eventId}`} label="Back to event" />}
       />
 

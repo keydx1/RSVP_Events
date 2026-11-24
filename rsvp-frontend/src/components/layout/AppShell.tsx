@@ -52,7 +52,7 @@ export function AppShell({
   }, [open, close]);
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-dvh bg-bg">
       <a href="#main-content" className="rsvp-skip-link">
         Skip to content
       </a>
@@ -61,6 +61,8 @@ export function AppShell({
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-50 flex w-[min(272px,86vw)] flex-col overscroll-contain border-r border-line bg-surface',
+          // Notched phones in landscape: keep the drawer clear of the cutout.
+          'pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)]',
           'transition-transform duration-200 ease-out lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
@@ -102,7 +104,7 @@ export function AppShell({
       {/* ── Content column ────────────────────────────────────────── */}
       <div className="min-w-0 lg:pl-[272px]">
         <header
-          className="sticky top-0 z-30 flex items-center gap-2 border-b border-line px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-4 sm:py-3"
+          className="sticky top-0 z-30 flex items-center gap-2 border-b border-line pt-[max(0.625rem,env(safe-area-inset-top))] pr-3 pb-2.5 pl-3 backdrop-blur sm:gap-3 sm:px-4 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-3"
           style={{ background: 'var(--nav-bg)' }}
         >
           <Button
@@ -135,7 +137,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-[1400px] px-3 pt-4 pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
+        <main id="main-content" className="mx-auto w-full max-w-[1400px] pt-4 pr-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:px-6 sm:py-5">
           {children}
         </main>
       </div>

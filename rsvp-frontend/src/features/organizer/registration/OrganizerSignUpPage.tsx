@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, BadgeCheck } from 'lucide-react';
 import { AuthShell } from '@/features/auth/AuthShell';
-import { BackLink } from '@/components/ui/BackLink';
 import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { AccountStep, type AccountValues } from './AccountStep';
 import { RequirementsStep, type RequirementsValues } from './RequirementsStep';
@@ -11,6 +10,8 @@ import { toApiError } from '@/api/client';
 import {
   createMyOrganizerApplication,
   createOrganizerApplication,
+  fetchMyOrganizerApplication,
+  fetchOrganizerApplication,
 } from '@/api/organizerRegistration';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/stores/authStore';
@@ -55,6 +56,9 @@ export function OrganizerSignUpPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [application, setApplication] = useState<OrganizerApplicationPayload | null>(null);
+  // The first paint waits for the existing-application check: an unfinished
+  // application must never ask for the valid ID and GCash receipt again.
+  const [resumeChecked, setResumeChecked] = useState(false);
 
   useEffect(() => {
     if (!skipAccount || !user) return;
@@ -81,12 +85,79 @@ export function OrganizerSignUpPage() {
     }
   }, [status, role, organizer, navigate]);
 
+  // An unpaid application creates no session and no role, so a refresh lands
+  // here signed out. A stored token resumes the GCash step the applicant had
+  // not finished. A signed-in guest is checked on the server too, because the
+  // token is gone after signing in on another tab or opening a new one — the
+  // valid ID already on file must never be uploaded a second time.
+  useEffect(() => {
+    if (status === 'idle' || status === 'loading') return;
+
+    const token = sessionStorage.getItem('organizer_application_token');
+    const signedInGuest = status === 'authenticated' && role === 'guest';
+
+    if (!token && !signedInGuest) {
+      setResumeChecked(true);
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const state = token
+          ? await fetchOrganizerApplication(token)
+          : await fetchMyOrganizerApplication();
+
+        if (cancelled) return;
+
+        if (state.application_token) {
+          sessionStorage.setItem('organizer_application_token', state.application_token);
+        }
+
+        if (state.status === 'payment_pending' && state.application_token) {
+          setApplication({
+            application_token: state.application_token,
+            status: state.status,
+            payment: state.payment,
+          });
+          setStep(3);
+          return;
+        }
+
+        // Paid and expired applications have their own status screen, and a
+        // token visitor never sees the account form again. A rejected month
+        // lets a signed-in guest start a fresh application from this form.
+        const needsStatusPage =
+          state.status !== 'none' && (state.status !== 'rejected' || !signedInGuest);
+
+        if (state.application_token && needsStatusPage) {
+          navigate(`/organizer/pending?token=${encodeURIComponent(state.application_token)}`, {
+            replace: true,
+          });
+        }
+      } catch {
+        sessionStorage.removeItem('organizer_application_token');
+      } finally {
+        if (!cancelled) setResumeChecked(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [status, role, navigate]);
+
   if (status === 'idle' || status === 'loading') {
     return <LoadingScreen label="Checking your session…" />;
   }
 
   if (status === 'authenticated' && role !== 'guest') {
     return <LoadingScreen label="Taking you to your dashboard…" />;
+  }
+
+  if (!resumeChecked) {
+    return <LoadingScreen label="Restoring your application…" />;
   }
 
   // The session resolves after the first paint on a hard refresh, so the
@@ -242,11 +313,11 @@ export function OrganizerSignUpPage() {
     // organizer role and access window are visible to the route guards.
     await bootstrap();
 
-    // A submitted receipt activates access immediately, so go straight to
-    // the workspace instead of a pending screen.
+    // A submitted receipt activates access immediately: celebrate the new
+    // organizer role first, then open the workspace from that screen.
     if (state.status === 'paid') {
       sessionStorage.removeItem('organizer_application_token');
-      navigate('/organizer/dashboard', { replace: true });
+      navigate('/organizer/welcome', { replace: true });
       return;
     }
 
@@ -291,13 +362,6 @@ export function OrganizerSignUpPage() {
         )
       }
     >
-      <div className="mb-4 flex justify-end">
-        <BackLink
-          to={skipAccount ? '/guest/invitations' : '/login'}
-          label={skipAccount ? 'Back to my invitations' : 'Back to sign in'}
-        />
-      </div>
-
       <div className="mb-5 flex items-center justify-between gap-1" aria-label="Registration steps">
         {steps.map((label, index) => {
           const number = (skipAccount ? index + 2 : index + 1) as 1 | 2 | 3;

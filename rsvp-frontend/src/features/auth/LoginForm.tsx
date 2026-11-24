@@ -78,9 +78,14 @@ export function LoginForm() {
         remember: values.remember,
       });
 
+      // A guest may already have an unpaid organizer application: the session
+      // payload carries that state, so land on its status page instead of the
+      // plain invitation list (and never on the sign-up form again).
+      const organizer = useAuthStore.getState().organizer;
+
       const from = (location.state as { from?: string } | null)?.from;
       // The role decides the destination — the server told us what it is.
-      navigate(from ?? roleHome(role), { replace: true });
+      navigate(from ?? roleHome(role, organizer), { replace: true });
     } catch (error) {
       const apiError = toApiError(error);
 

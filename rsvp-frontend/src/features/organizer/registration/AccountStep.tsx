@@ -63,7 +63,7 @@ export function AccountStep({
       <Field
         label="Mobile number"
         error={errors.phone}
-        hint="GCash sender number, e.g. 09171234567."
+        hint="GCash receiver number, e.g. 09171234567."
         required
       >
         {(ids) => (
@@ -72,7 +72,6 @@ export function AccountStep({
             type="tel"
             inputMode="numeric"
             autoComplete="tel"
-            placeholder="09171234567"
             value={values.phone}
             onChange={(event) => onChange({ phone: event.target.value })}
           />

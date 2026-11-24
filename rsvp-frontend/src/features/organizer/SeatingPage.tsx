@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { SearchInput } from '@/components/ui/SearchInput';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -16,12 +17,14 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 import {
   assignSeat,
   autoAssignSeating,
+  createGuest,
   createSeatingTable,
   deleteSeatingTable,
   fetchSeating,
   removeSeat,
   seatingExportUrl,
   updateSeatingTable,
+  type GuestPayload,
   type SeatingTablePayload,
 } from '@/api/organizer';
 import { toApiError } from '@/api/client';
@@ -90,6 +93,15 @@ export function SeatingPanel({ eventId }: { eventId: string }) {
   const [pendingDelete, setPendingDelete] = useState<SeatingTable | null>(null);
   const [dragGuestId, setDragGuestId] = useState<number | null>(null);
   const [draft, setDraft] = useState({ guestId: '', tableId: '', seat: '' });
+  const [guestFormOpen, setGuestFormOpen] = useState(false);
+  const [guestForm, setGuestForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    plus_ones_allowed: '0',
+  });
+  const [guestError, setGuestError] = useState<string | null>(null);
+  const [guestQuery, setGuestQuery] = useState('');
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: seatingKey,
@@ -143,6 +155,27 @@ export function SeatingPanel({ eventId }: { eventId: string }) {
     onError: (error) => toast.error(toApiError(error).message),
   });
 
+  /*
+   * Add a guest without leaving the seating screen. The new guest joins the
+   * unassigned pool, so the state is refetched before the picker selects them —
+   * otherwise the dropdown would hold a value with no matching option yet.
+   */
+  const addGuestMutation = useMutation({
+    mutationFn: (payload: GuestPayload) => createGuest(eventId, payload),
+    onSuccess: async (guest) => {
+      toast.success(`${guest.name} added. Choose a table to seat them.`);
+      closeGuestForm();
+
+      const state = await fetchSeating(eventId);
+      applyState(state);
+      setDraft({ guestId: String(guest.id), tableId: '', seat: '' });
+    },
+    onError: (error) => {
+      const apiError = toApiError(error);
+      setGuestError(apiError.errors.name?.[0] ?? apiError.errors.email?.[0] ?? apiError.message);
+    },
+  });
+
   const unassignMutation = useMutation({
     mutationFn: (guestId: number) => removeSeat(eventId, guestId),
     onSuccess: (state) => {
@@ -185,6 +218,32 @@ export function SeatingPanel({ eventId }: { eventId: string }) {
     setFormOpen(false);
     setEditing(null);
     setFormError(null);
+  }
+
+  function openGuestForm() {
+    setGuestForm({ name: '', email: '', phone: '', plus_ones_allowed: '0' });
+    setGuestError(null);
+    setGuestFormOpen(true);
+  }
+
+  function closeGuestForm() {
+    setGuestFormOpen(false);
+    setGuestError(null);
+  }
+
+  function submitGuest() {
+    if (guestForm.name.trim().length < 2) {
+      setGuestError('Please enter a full name.');
+      return;
+    }
+
+    setGuestError(null);
+    addGuestMutation.mutate({
+      name: guestForm.name.trim(),
+      email: guestForm.email.trim() || null,
+      phone: guestForm.phone.trim() || null,
+      plus_ones_allowed: Math.max(0, Number(guestForm.plus_ones_allowed) || 0),
+    });
   }
 
   function submitTable() {
@@ -294,6 +353,49 @@ export function SeatingPanel({ eventId }: { eventId: string }) {
   }
 
   const { tables, unassigned_guests: unassigned, overview } = data;
+
+  /*
+   * The picker covers every guest, not just the unassigned pool: choosing
+   * someone who already has a table moves them. Seated guests come from the
+   * table assignments, so the list is built from the same state the room map
+   * renders.
+   */
+  const seatedDirectory = new Map<
+    number,
+    { id: number; name: string; guest_number: string | null; table: string | null }
+  >();
+
+  for (const table of tables) {
+    for (const assignment of table.assignments) {
+      if (seatedDirectory.has(assignment.guest_id)) continue;
+      seatedDirectory.set(assignment.guest_id, {
+        id: assignment.guest_id,
+        name: assignment.guest_name,
+        guest_number: assignment.guest_number,
+        table: table.name,
+      });
+    }
+  }
+
+  for (const guest of unassigned) {
+    seatedDirectory.set(guest.id, {
+      id: guest.id,
+      name: guest.name,
+      guest_number: guest.guest_number,
+      table: null,
+    });
+  }
+
+  const guestDirectory = [...seatedDirectory.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const guestNeedle = guestQuery.trim().toLowerCase();
+  const guestOptions = guestNeedle
+    ? guestDirectory.filter(
+        (guest) =>
+          guest.name.toLowerCase().includes(guestNeedle) ||
+          (guest.guest_number ?? '').toLowerCase().includes(guestNeedle),
+      )
+    : guestDirectory;
+  const selectedGuest = guestDirectory.find((guest) => String(guest.id) === draft.guestId) ?? null;
   const utilization = Math.min(100, Math.max(0, overview.utilization));
 
   return (
@@ -539,22 +641,47 @@ export function SeatingPanel({ eventId }: { eventId: string }) {
             <div className="space-y-3">
               <Field label="Guest">
                 {(ids) => (
-                  <Select
-                    {...ids}
-                    value={draft.guestId}
-                    onChange={(event) => setDraft({ ...draft, guestId: event.target.value })}
-                  >
-                    <option value="">Choose a guest…</option>
-                    {unassigned.map((guest) => (
-                      <option key={guest.id} value={guest.id}>
-                        {guest.guest_number ? `${guest.guest_number} · ` : ''}
-                        {guest.name}
-                        {guest.companions > 0 ? ` (+${guest.companions})` : ''}
+                  <div className="space-y-2">
+                    <SearchInput
+                      value={guestQuery}
+                      onChange={setGuestQuery}
+                      placeholder="Find a guest by name or number…"
+                      label="Find a guest"
+                    />
+                    <Select
+                      {...ids}
+                      value={draft.guestId}
+                      onChange={(event) => setDraft({ ...draft, guestId: event.target.value })}
+                    >
+                      <option value="">
+                        {guestOptions.length ? 'Choose a guest…' : 'No guest matches that search'}
                       </option>
-                    ))}
-                  </Select>
+                      {guestOptions.map((guest) => (
+                        <option key={guest.id} value={guest.id}>
+                          {guest.guest_number ? `${guest.guest_number} · ` : ''}
+                          {guest.name}
+                          {guest.table ? ` — at ${guest.table}` : ' — unassigned'}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
                 )}
               </Field>
+
+              {selectedGuest?.table && (
+                <p className="rsvp-hint">
+                  {selectedGuest.name} is already at {selectedGuest.table}. Assigning will move them.
+                </p>
+              )}
+
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={openGuestForm}
+                icon={<Plus size={14} aria-hidden="true" />}
+              >
+                Add a new guest
+              </Button>
 
               <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2">
                 <Field label="Table">
@@ -591,7 +718,7 @@ export function SeatingPanel({ eventId }: { eventId: string }) {
                 className="w-full"
                 onClick={manualAssign}
                 loading={assignMutation.isPending}
-                disabled={!tables.length || !unassigned.length}
+                disabled={!tables.length || !guestDirectory.length}
               >
                 Assign to table
               </Button>
@@ -737,6 +864,86 @@ export function SeatingPanel({ eventId }: { eventId: string }) {
               )}
             </Field>
           </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={guestFormOpen}
+        onClose={closeGuestForm}
+        title="Add guest"
+        description="The guest joins the unassigned list and can be seated right away."
+        footer={
+          <>
+            <Button variant="secondary" onClick={closeGuestForm}>
+              Cancel
+            </Button>
+            <Button
+              onClick={submitGuest}
+              loading={addGuestMutation.isPending}
+              icon={<Plus size={16} aria-hidden="true" />}
+            >
+              Add guest
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {guestError && (
+            <div role="alert" className="rounded-[var(--radius-sm)] bg-danger-bg p-3 text-sm text-danger">
+              {guestError}
+            </div>
+          )}
+
+          <Field label="Full name" required>
+            {(ids) => (
+              <Input
+                {...ids}
+                value={guestForm.name}
+                autoComplete="off"
+                onChange={(inputEvent) => setGuestForm({ ...guestForm, name: inputEvent.target.value })}
+              />
+            )}
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Email">
+              {(ids) => (
+                <Input
+                  {...ids}
+                  type="email"
+                  autoComplete="off"
+                  value={guestForm.email}
+                  onChange={(inputEvent) => setGuestForm({ ...guestForm, email: inputEvent.target.value })}
+                />
+              )}
+            </Field>
+            <Field label="Phone">
+              {(ids) => (
+                <Input
+                  {...ids}
+                  type="tel"
+                  autoComplete="off"
+                  value={guestForm.phone}
+                  onChange={(inputEvent) => setGuestForm({ ...guestForm, phone: inputEvent.target.value })}
+                />
+              )}
+            </Field>
+          </div>
+
+          <Field label="Plus ones allowed" hint="0 means the event's plus-one policy applies.">
+            {(ids) => (
+              <Input
+                {...ids}
+                type="number"
+                min={0}
+                max={20}
+                value={guestForm.plus_ones_allowed}
+                onChange={(inputEvent) =>
+                  setGuestForm({ ...guestForm, plus_ones_allowed: inputEvent.target.value })
+                }
+              />
+            )}
+          </Field>
         </div>
       </Modal>
 

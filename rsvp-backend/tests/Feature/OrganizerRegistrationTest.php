@@ -94,8 +94,10 @@ class OrganizerRegistrationTest extends TestCase
             'status' => 'payment_pending',
         ]);
 
-        // Signed in as a guest, but organizer routes stay closed.
-        $this->getJson('/api/organizer/dashboard')->assertStatus(403);
+        // An unpaid application creates no session and no role, so a refresh
+        // never drops the applicant into any area.
+        $this->assertGuest();
+        $this->getJson('/api/organizer/dashboard')->assertUnauthorized();
     }
 
     public function test_a_signed_in_guest_can_apply_without_reentering_account_details(): void
@@ -144,7 +146,9 @@ class OrganizerRegistrationTest extends TestCase
             OrganizerSubscription::where('user_id', $user->id)->where('status', 'active')->count(),
         );
 
-        // No admin step: the applicant can use organizer routes right away.
+        // The verified receipt is the first point where the applicant holds a
+        // session, and it opens the workspace without an admin step.
+        $this->assertAuthenticatedAs($user);
         $this->getJson('/api/organizer/dashboard')->assertOk();
     }
 
@@ -234,7 +238,7 @@ class OrganizerRegistrationTest extends TestCase
         ])->assertStatus(422)->assertJsonStructure(['errors' => ['email']]);
     }
 
-    public function test_legacy_pending_review_application_can_still_be_approved_by_an_admin(): void
+    public function test_an_admin_can_still_approve_a_receipt_that_never_activated(): void
     {
         $applicant = User::factory()->guest()->create(['email' => 'legacy@gmail.com']);
 
@@ -245,7 +249,7 @@ class OrganizerRegistrationTest extends TestCase
             'email' => 'legacy@gmail.com',
             'phone' => '09170000001',
             'amount' => 100,
-            'status' => OrganizerApplicationStatus::PENDING_REVIEW->value,
+            'status' => OrganizerApplicationStatus::PAYMENT_PENDING->value,
             'proof_path' => 'organizer-applications/proofs/legacy.png',
             'proof_type' => 'gcash_receipt',
             'gcash_reference' => '1111111111111',
@@ -373,6 +377,59 @@ class OrganizerRegistrationTest extends TestCase
             ->assertJsonPath('data.organizer.status', 'expired');
     }
 
+    public function test_a_finished_month_sets_the_application_aside_as_expired(): void
+    {
+        $organizer = User::factory()->organizer()->create([
+            'organizer_until' => now()->subDay(),
+        ]);
+
+        $application = OrganizerApplication::create([
+            'user_id' => $organizer->id,
+            'application_token' => str_repeat('e', 64),
+            'full_name' => $organizer->name,
+            'email' => $organizer->email,
+            'phone' => '09170000009',
+            'organization_name' => 'Set Aside Events',
+            'event_types' => ['wedding'],
+            'amount' => 100,
+            'status' => OrganizerApplicationStatus::PAID->value,
+            'proof_path' => 'organizer-applications/proofs/finished.png',
+            'proof_type' => 'gcash_receipt',
+            'proof_hash' => str_repeat('a', 64),
+            'gcash_reference' => '9999999999999',
+            'declared_amount' => 100,
+            'proof_uploaded_at' => now()->subMonth(),
+        ]);
+
+        $this->artisan('organizer:expire-subscriptions')->assertSuccessful();
+
+        $this->assertSame(OrganizerApplicationStatus::EXPIRED->value, $application->fresh()->status);
+        // The payment stays claimed on the set-aside application.
+        $this->assertSame('9999999999999', $application->fresh()->gcash_reference);
+
+        // Admins read finished months from their own table.
+        $this->actingAs($this->admin)
+            ->getJson('/api/admin/organizer-applications?status=expired')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $application->id)
+            ->assertJsonPath('data.0.status', 'expired');
+
+        // A renewal still inherits the organization details instead of
+        // starting from a blank form.
+        $this->actingAs($organizer->fresh())
+            ->postJson('/api/organizer/subscription/renew')
+            ->assertStatus(201)
+            ->assertJsonPath('data.status', OrganizerApplicationStatus::PAYMENT_PENDING->value);
+
+        $renewal = OrganizerApplication::where('user_id', $organizer->id)
+            ->where('id', '!=', $application->id)
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertSame('Set Aside Events', $renewal->organization_name);
+        $this->assertSame(['wedding'], $renewal->event_types);
+    }
+
     public function test_renewal_extends_from_the_current_end_date(): void
     {
         $organizer = User::factory()->organizer()->create([
@@ -405,7 +462,7 @@ class OrganizerRegistrationTest extends TestCase
             'email' => 'legacy2@gmail.com',
             'phone' => '09170000002',
             'amount' => 100,
-            'status' => OrganizerApplicationStatus::PENDING_REVIEW->value,
+            'status' => OrganizerApplicationStatus::PAYMENT_PENDING->value,
             'proof_path' => 'organizer-applications/proofs/legacy2.png',
             'proof_type' => 'gcash_receipt',
             'gcash_reference' => '2222222222222',
@@ -427,6 +484,28 @@ class OrganizerRegistrationTest extends TestCase
         $this->assertNull($application->fresh()->gcash_reference);
     }
 
+    public function test_deleting_an_application_deletes_the_account_too(): void
+    {
+        $applicant = User::factory()->guest()->create(['email' => 'delete-me@gmail.com']);
+
+        $application = OrganizerApplication::create([
+            'user_id' => $applicant->id,
+            'application_token' => str_repeat('d', 64),
+            'full_name' => $applicant->name,
+            'email' => 'delete-me@gmail.com',
+            'phone' => '09170000010',
+            'amount' => 100,
+            'status' => OrganizerApplicationStatus::PAYMENT_PENDING->value,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->deleteJson("/api/admin/organizer-applications/{$application->id}")
+            ->assertOk();
+
+        $this->assertDatabaseMissing('organizer_applications', ['id' => $application->id]);
+        $this->assertDatabaseMissing('users', ['id' => $applicant->id]);
+    }
+
     public function test_only_admins_can_review_applications(): void
     {
         $guest = User::factory()->guest()->create();
@@ -444,9 +523,13 @@ class OrganizerRegistrationTest extends TestCase
     {
         $token = $this->tokenFrom($this->apply()->assertStatus(201));
 
-        $this->getJson('/api/user')
+        // Before the payment there is no session; the application token is the
+        // only credential, so a refresh cannot sign the applicant in.
+        $this->assertGuest();
+        $this->getJson('/api/user')->assertUnauthorized();
+        $this->getJson("/api/organizer-applications/{$token}/status")
             ->assertOk()
-            ->assertJsonPath('data.organizer.status', 'payment_pending');
+            ->assertJsonPath('data.status', 'payment_pending');
 
         $this->uploadProof($token)->assertOk();
 

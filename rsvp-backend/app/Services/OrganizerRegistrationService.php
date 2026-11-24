@@ -151,6 +151,14 @@ class OrganizerRegistrationService
     public function create(array $data, ?User $existingUser = null, bool $renewal = false): OrganizerApplication
     {
         return DB::transaction(function () use ($data, $existingUser, $renewal) {
+            // The account must still exist when the application is written: an
+            // admin may delete it while the applicant is on the form.
+            if ($existingUser && ! User::whereKey($existingUser->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'email' => ['This account is no longer available. Please sign in again.'],
+                ]);
+            }
+
             $email = strtolower(trim((string) ($existingUser?->email ?? $data['email'])));
 
             if ($existingUser) {
@@ -171,12 +179,9 @@ class OrganizerRegistrationService
                     'email_verified_at' => now(),
                 ]);
 
-                // Sign the new applicant in as a guest. Organizer routes stay
-                // closed until a verified payment activates the role.
-                Auth::login($user);
-                if (request()->hasSession()) {
-                    request()->session()->regenerate();
-                }
+                // No session is created here on purpose: an application that is
+                // still unpaid must never sign the applicant in to any role.
+                // The verified GCash receipt signs them in after activation.
             }
 
             $validIdPath = null;
@@ -213,8 +218,13 @@ class OrganizerRegistrationService
     {
         $this->assertNoOpenApplication($user->email, $user->id);
 
+        // A renewal after the month ended must still inherit the organization
+        // details from the application that was set aside as expired.
         $last = OrganizerApplication::where('user_id', $user->id)
-            ->where('status', OrganizerApplicationStatus::PAID->value)
+            ->whereIn('status', [
+                OrganizerApplicationStatus::PAID->value,
+                OrganizerApplicationStatus::EXPIRED->value,
+            ])
             ->latest()
             ->first();
 
@@ -236,6 +246,12 @@ class OrganizerRegistrationService
      */
     public function uploadProof(OrganizerApplication $application, array $data, UploadedFile $proof): OrganizerApplication
     {
+        if (! $application->user_id) {
+            throw ValidationException::withMessages([
+                'proof' => ['This application is no longer linked to an account. Start a new application.'],
+            ]);
+        }
+
         if (! in_array($application->status, OrganizerApplicationStatus::openValues(), true)) {
             throw ValidationException::withMessages([
                 'proof' => ['This application is no longer accepting proof of payment.'],
@@ -275,7 +291,6 @@ class OrganizerRegistrationService
                 'gcash_sender_number' => $data['gcash_sender_number'] ?? null,
                 'declared_amount' => (int) $data['declared_amount'],
                 'proof_uploaded_at' => now(),
-                'status' => OrganizerApplicationStatus::PENDING_REVIEW->value,
                 'rejection_reason' => null,
             ])->save();
 
@@ -307,8 +322,8 @@ class OrganizerRegistrationService
     }
 
     /**
-     * Admin fallback for legacy applications stuck in pending_review. New
-     * receipts activate from `uploadProof()` and never need this path.
+     * Admin fallback for an application that has a verified receipt but never
+     * activated. New receipts activate from `uploadProof()` directly.
      */
     public function approve(OrganizerApplication $application, User $reviewer): User
     {
@@ -465,8 +480,9 @@ class OrganizerRegistrationService
     }
 
     /**
-     * Admin-only: remove an application and its private ID/receipt files.
-     * The account, payments and subscription are kept.
+     * Admin-only: remove an application, its private ID/receipt files and the
+     * applicant's account, so the same person disappears from Users too.
+     * Admin accounts are never removed through this path.
      */
     public function delete(OrganizerApplication $application): void
     {
@@ -475,7 +491,9 @@ class OrganizerRegistrationService
             'status', 'amount', 'gcash_reference', 'proof_hash',
         ]);
 
-        DB::transaction(function () use ($application, $snapshot) {
+        $user = $application->user;
+
+        DB::transaction(function () use ($application, $snapshot, $user) {
             $this->audit->log('organizer.application_deleted', $application, $snapshot, []);
 
             $paths = array_values(array_filter([
@@ -487,6 +505,14 @@ class OrganizerRegistrationService
 
             if ($paths) {
                 Storage::disk('local')->delete($paths);
+            }
+
+            if ($user && $user->roleName() !== RoleName::ADMIN->value) {
+                $this->audit->log('user.deleted', $user, ['email' => $user->email], [
+                    'via' => 'organizer_application',
+                ]);
+
+                $user->delete();
             }
         });
     }
@@ -560,6 +586,13 @@ class OrganizerRegistrationService
             ->whereHas('role', fn ($query) => $query->where('name', RoleName::ORGANIZER->value))
             ->chunkById(100, function ($users) use ($guestRole, &$expired) {
                 foreach ($users as $user) {
+                    // Set the finished month aside as expired. The receipt and
+                    // GCash reference stay claimed on the application, so the
+                    // same payment can never unlock a second month.
+                    OrganizerApplication::where('user_id', $user->id)
+                        ->where('status', OrganizerApplicationStatus::PAID->value)
+                        ->update(['status' => OrganizerApplicationStatus::EXPIRED->value]);
+
                     $user->forceFill(['role_id' => $guestRole->id])->save();
 
                     $this->audit->log('organizer.expired', $user, ['role' => 'organizer'], [

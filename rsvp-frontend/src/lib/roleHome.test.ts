@@ -17,7 +17,6 @@ describe('roleHome with organizer state', () => {
 
   it('sends a guest with a pending application to the status page', () => {
     expect(roleHome('guest', organizer('payment_pending'))).toBe('/organizer/pending');
-    expect(roleHome('guest', organizer('pending_review'))).toBe('/organizer/pending');
   });
 
   it('sends an expired guest organizer to renewal', () => {

@@ -237,4 +237,66 @@ class CompanionAndBannerTest extends TestCase
             ->assertJsonPath('data.event.banner.url', '/api/media/'.$event->banner_path)
             ->assertJsonPath('data.event.banner_path', $event->banner_path);
     }
+
+    public function test_a_banner_carries_a_freeform_element_layer(): void
+    {
+        $response = $this->actingAs($this->organizer)
+            ->postJson("/api/organizer/events/{$this->event->id}/banner", [
+                'title' => 'Ana & Miguel',
+                'elements' => [
+                    [
+                        'id' => 'text-1',
+                        'type' => 'text',
+                        'x' => 10,
+                        'y' => 60,
+                        'w' => 80,
+                        'h' => 12,
+                        'text' => 'See you there',
+                        'font' => 'classic-wedding',
+                        'font_size' => 5,
+                        'color' => '#F7F3E8',
+                        'align' => 'center',
+                        'weight' => 'bold',
+                        'italic' => true,
+                        'z' => 2,
+                    ],
+                    [
+                        'id' => 'sticker-1',
+                        'type' => 'sticker',
+                        'x' => 45,
+                        'y' => 74,
+                        'w' => 10,
+                        'h' => 10,
+                        'sticker' => '✨',
+                        'color' => '#C8A96A',
+                        'z' => 3,
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonCount(2, 'data.banner.elements')
+            ->assertJsonPath('data.banner.elements.0.text', 'See you there')
+            ->assertJsonPath('data.banner.elements.1.sticker', '✨');
+
+        $this->assertSame('bold', $response->json('data.banner.elements.0.weight'));
+
+        // The guest invitation renders the same saved layer.
+        $guest = Guest::factory()->create(['event_id' => $this->event->id]);
+
+        $this->getJson("/api/invitations/{$guest->invitation_token}")
+            ->assertOk()
+            ->assertJsonPath('data.event.banner.elements.0.text', 'See you there');
+    }
+
+    public function test_a_banner_rejects_unsupported_element_types(): void
+    {
+        $this->actingAs($this->organizer)
+            ->postJson("/api/organizer/events/{$this->event->id}/banner", [
+                'elements' => [
+                    ['id' => 'img-1', 'type' => 'image', 'x' => 0, 'y' => 0, 'w' => 10, 'h' => 10],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('elements.0.type');
+    }
 }

@@ -115,6 +115,34 @@ class EventController extends Controller
             'height' => ['nullable', 'integer', 'min:160', 'max:640'],
             'overlay' => ['nullable', 'numeric', 'min:0', 'max:0.85'],
             'show_overlay' => ['sometimes', 'boolean'],
+            // Freeform layer, same model the template designer edits. Every
+            // property is validated so the renderer never receives an
+            // unbounded or unknown element.
+            'elements' => ['nullable', 'array', 'max:40'],
+            'elements.*.id' => ['required', 'string', 'max:40'],
+            'elements.*.type' => ['required', 'string', Rule::in(['text', 'sticker', 'shape'])],
+            'elements.*.x' => ['required', 'numeric', 'min:-25', 'max:125'],
+            'elements.*.y' => ['required', 'numeric', 'min:-25', 'max:125'],
+            'elements.*.w' => ['required', 'numeric', 'min:1', 'max:150'],
+            'elements.*.h' => ['required', 'numeric', 'min:1', 'max:150'],
+            'elements.*.rotation' => ['nullable', 'numeric', 'min:-180', 'max:180'],
+            'elements.*.opacity' => ['nullable', 'numeric', 'min:0', 'max:1'],
+            'elements.*.locked' => ['nullable', 'boolean'],
+            'elements.*.z' => ['nullable', 'integer', 'min:0', 'max:200'],
+            'elements.*.text' => ['nullable', 'string', 'max:400'],
+            'elements.*.font' => ['nullable', 'string', 'max:40'],
+            'elements.*.font_size' => ['nullable', 'numeric', 'min:1', 'max:40'],
+            'elements.*.color' => ['nullable', 'string', 'max:24'],
+            'elements.*.fill' => ['nullable', 'string', 'max:24'],
+            'elements.*.align' => ['nullable', 'string', 'in:left,center,right'],
+            'elements.*.weight' => ['nullable', 'string', 'in:normal,bold'],
+            'elements.*.italic' => ['nullable', 'boolean'],
+            'elements.*.underline' => ['nullable', 'boolean'],
+            'elements.*.letter_spacing' => ['nullable', 'numeric', 'min:-2', 'max:30'],
+            'elements.*.shape' => ['nullable', 'string', Rule::in(['rectangle', 'circle', 'line', 'frame'])],
+            'elements.*.sticker' => ['nullable', 'string', 'max:32'],
+            'elements.*.radius' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'elements.*.border_width' => ['nullable', 'numeric', 'min:0', 'max:20'],
         ]);
 
         $banner = $event->banner ?? [];
@@ -163,6 +191,10 @@ class EventController extends Controller
             ? (bool) $data['show_overlay']
             : (bool) ($banner['show_overlay'] ?? true);
 
+        if (array_key_exists('elements', $data)) {
+            $banner['elements'] = $this->normalizeBannerElements($data['elements'] ?? []);
+        }
+
         $old = $event->only(['banner_path']);
         $event->update([
             'banner' => $banner,
@@ -174,6 +206,82 @@ class EventController extends Controller
             new EventResource($event->fresh(['category', 'theme', 'template'])),
             'Banner saved.',
         );
+    }
+
+    /**
+     * Clean the banner's freeform layer: text, stickers and shapes only, with
+     * clamped geometry and a capped count. Pictures stay on the banner image
+     * itself, so no upload path can enter through this array.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function normalizeBannerElements(mixed $elements): array
+    {
+        if (! is_array($elements)) {
+            return [];
+        }
+
+        $number = fn (mixed $value, float $min, float $max, float $fallback): float =>
+            is_numeric($value) ? round(min($max, max($min, (float) $value)), 2) : $fallback;
+
+        $clean = [];
+
+        foreach (array_slice(array_values($elements), 0, 40) as $element) {
+            if (! is_array($element) || ! in_array($element['type'] ?? null, ['text', 'sticker', 'shape'], true)) {
+                continue;
+            }
+
+            $row = [
+                'id' => substr((string) ($element['id'] ?? 'el-'.count($clean)), 0, 40),
+                'type' => $element['type'],
+                'x' => $number($element['x'] ?? 0, -25, 125, 10),
+                'y' => $number($element['y'] ?? 0, -25, 125, 10),
+                'w' => $number($element['w'] ?? 20, 1, 150, 30),
+                'h' => $number($element['h'] ?? 10, 1, 150, 10),
+                'rotation' => $number($element['rotation'] ?? 0, -180, 180, 0),
+                'opacity' => $number($element['opacity'] ?? 1, 0, 1, 1),
+                'locked' => (bool) ($element['locked'] ?? false),
+                'z' => (int) $number($element['z'] ?? 1, 0, 200, 1),
+            ];
+
+            if ($element['type'] === 'text') {
+                $row += [
+                    'text' => substr((string) ($element['text'] ?? ''), 0, 400),
+                    'font' => substr((string) ($element['font'] ?? 'classic-sans'), 0, 40),
+                    'font_size' => $number($element['font_size'] ?? 4, 1, 40, 4),
+                    'color' => substr((string) ($element['color'] ?? '#F7F3E8'), 0, 24),
+                    'align' => in_array($element['align'] ?? 'center', ['left', 'center', 'right'], true)
+                        ? $element['align'] : 'center',
+                    'weight' => ($element['weight'] ?? 'normal') === 'bold' ? 'bold' : 'normal',
+                    'italic' => (bool) ($element['italic'] ?? false),
+                    'underline' => (bool) ($element['underline'] ?? false),
+                    'letter_spacing' => $number($element['letter_spacing'] ?? 0, -2, 30, 0),
+                ];
+            } elseif ($element['type'] === 'shape') {
+                $row += [
+                    'shape' => in_array($element['shape'] ?? 'rectangle', ['rectangle', 'circle', 'line', 'frame'], true)
+                        ? $element['shape'] : 'rectangle',
+                    'fill' => substr((string) ($element['fill'] ?? '#C8A96A'), 0, 24),
+                    'radius' => $number($element['radius'] ?? 0, 0, 50, 0),
+                    'border_width' => $number($element['border_width'] ?? 0, 0, 20, 0),
+                ];
+            } else {
+                $sticker = trim((string) ($element['sticker'] ?? ''));
+
+                if ($sticker === '') {
+                    continue;
+                }
+
+                $row += [
+                    'sticker' => mb_substr($sticker, 0, 8),
+                    'color' => substr((string) ($element['color'] ?? '#C8A96A'), 0, 24),
+                ];
+            }
+
+            $clean[] = $row;
+        }
+
+        return $clean;
     }
 
     /** POST /api/organizer/events/{event}/publish — O2 */

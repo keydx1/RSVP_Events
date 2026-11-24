@@ -50,7 +50,6 @@ export function OrganizerRenewPage() {
   }
 
   const openToken = application?.application_token ?? data.open_application?.application_token ?? null;
-  const openStatus = application?.status ?? data.open_application?.status ?? null;
   const payment = application?.payment ?? data.payment;
   const eligible = data.organizer.status !== 'none' || role === 'organizer';
 
@@ -95,17 +94,7 @@ export function OrganizerRenewPage() {
         </div>
       </Card>
 
-      {openToken && openStatus === 'pending_review' ? (
-        <Card>
-          <h2 className="font-display text-lg font-bold">Renewal payment received</h2>
-          <p className="rsvp-hint mt-1">
-            Your renewal receipt was received. Your 30-day extension activates automatically.
-          </p>
-          <LinkButton to={`/organizer/pending?token=${openToken}`} className="mt-4">
-            View renewal status
-          </LinkButton>
-        </Card>
-      ) : openToken ? (
+      {openToken ? (
         <PaymentStep
           token={openToken}
           payment={payment}

@@ -112,7 +112,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'rsvp-card relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-lg)] sm:max-h-[90vh] sm:rounded-b-[var(--radius-lg)] sm:p-5',
+          'rsvp-card relative z-10 max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-b-none pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] shadow-[var(--shadow-lg)] sm:max-h-[90vh] sm:rounded-b-[var(--radius-lg)] sm:p-5',
           SIZES[size],
         )}
       >

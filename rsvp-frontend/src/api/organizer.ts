@@ -5,6 +5,7 @@ import type {
   Announcement,
   Attendance,
   AttendanceOverview,
+  InvitationElement,
   CheckIn,
   Event,
   EventSummary,
@@ -112,6 +113,7 @@ export interface BannerPayload {
   height?: number;
   overlay?: number;
   show_overlay?: boolean;
+  elements?: InvitationElement[];
 }
 
 /** Uploads/replaces the banner image and saves its copy + styling in one write. */
@@ -138,6 +140,18 @@ export async function saveEventBanner(
   for (const [key, value] of Object.entries(payload.colors ?? {})) {
     body.append(`colors[${key}]`, value);
   }
+
+  // Laravel parses bracket notation into the nested array the controller
+  // validates, so the freeform layer travels with the same multipart write.
+  (payload.elements ?? []).forEach((element, index) => {
+    for (const [key, value] of Object.entries(element)) {
+      if (value === undefined || value === null) continue;
+      body.append(
+        `elements[${index}][${key}]`,
+        typeof value === 'boolean' ? (value ? '1' : '0') : String(value),
+      );
+    }
+  });
 
   const { data } = await api.post<ApiEnvelope<Event>>(
     `/api/organizer/events/${id}/banner`,

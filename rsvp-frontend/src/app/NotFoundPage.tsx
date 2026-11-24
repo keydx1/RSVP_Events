@@ -9,7 +9,7 @@ export function NotFoundPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="grid min-h-screen place-items-center bg-bg px-4">
+    <div className="grid min-h-dvh place-items-center bg-bg px-4">
       <div className="rsvp-card w-full max-w-md p-6 text-center">
         <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-surface text-muted">
           <Compass size={22} aria-hidden="true" />

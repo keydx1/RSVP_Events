@@ -3,7 +3,7 @@ import { cn } from './cn';
 
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full overflow-x-auto overscroll-x-contain">
       <table className={cn('w-full border-collapse text-sm', className)}>{children}</table>
     </div>
   );
@@ -69,7 +69,7 @@ export function TD({
   colSpan?: number;
 }) {
   return (
-    <td colSpan={colSpan} className={cn('px-3 py-2.5 align-middle', className)}>
+    <td colSpan={colSpan} className={cn('px-3 py-2.5 align-middle break-words', className)}>
       {children}
     </td>
   );

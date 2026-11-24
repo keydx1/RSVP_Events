@@ -619,9 +619,20 @@
     text-size-adjust: 100%;
   }
 
-  /* A fixed-width child can never turn the whole page into a sideways scroll. */
+  /*
+   * A fixed-width child can never turn the whole page into a sideways scroll,
+   * `dvh` ignores the browser chrome an on-screen URL bar adds to `100vh`, and
+   * break-word keeps a long email or URL inside its card instead of widening
+   * the page on a narrow phone.
+   */
   body {
+    min-height: 100dvh;
     overflow-x: clip;
+    overflow-wrap: break-word;
+  }
+
+  #root {
+    min-width: 0;
   }
 
   img,
@@ -641,6 +652,12 @@
 
   .rsvp-nav-item {
     min-height: 2.75rem;
+  }
+
+  /* The bell and theme switch are thumb targets first, chrome second. */
+  .rsvp-icon-button {
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
   .rsvp-back-link {

@@ -11,6 +11,7 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { OrganizerSignUpPage } from '@/features/organizer/registration/OrganizerSignUpPage';
 import { OrganizerPendingPage } from '@/features/organizer/registration/OrganizerPendingPage';
+import { OrganizerWelcomePage } from '@/features/organizer/registration/OrganizerWelcomePage';
 import { OrganizerRenewPage } from '@/features/organizer/registration/OrganizerRenewPage';
 
 import { AdminDashboardPage } from '@/features/admin/DashboardPage';
@@ -73,6 +74,12 @@ export const router = createBrowserRouter([
   // Organizer registration also opens for a signed-in guest: the screen reuses
   // the session account, so the button never asks for the email a second time.
   { path: '/sign-up/organizer', element: <OrganizerSignUpPage /> },
+  // An unpaid application has no session and no role. The status page is keyed
+  // by the application token, so the GCash step still works after a refresh.
+  { path: '/organizer/pending', element: <OrganizerPendingPage /> },
+  // A verified receipt lands here before the workspace: the congratulations
+  // screen celebrates the new organizer role and then opens the dashboard.
+  { path: '/organizer/welcome', element: <OrganizerWelcomePage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
 
@@ -327,7 +334,6 @@ export const router = createBrowserRouter([
       // Organizer registration is a state machine of its own: the applicant is
       // a guest until a verified GCash payment activates the role, so these
       // pages require a session but not the organizer role.
-      { path: '/organizer/pending', element: <OrganizerPendingPage /> },
       { path: '/organizer/renew', element: <OrganizerRenewPage /> },
     ],
   },

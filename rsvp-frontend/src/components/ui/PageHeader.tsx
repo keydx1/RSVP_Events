@@ -21,8 +21,8 @@ export function PageHeader({
        */}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          <h2 className="font-display text-xl font-bold sm:text-2xl">{title}</h2>
-          {description && <p className="rsvp-hint mt-1">{description}</p>}
+          <h2 className="font-display text-xl font-bold break-words sm:text-2xl">{title}</h2>
+          {description && <p className="rsvp-hint mt-1 break-words">{description}</p>}
         </div>
         {(breadcrumb || actions) && (
           <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:ml-auto sm:w-auto">

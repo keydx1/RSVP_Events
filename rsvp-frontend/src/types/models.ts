@@ -164,6 +164,8 @@ export interface BannerConfig {
   height?: number;
   overlay?: number;
   show_overlay?: boolean;
+  /** Freeform text, sticker and shape layers drawn above the banner image. */
+  elements?: InvitationElement[];
 }
 
 export interface RsvpCompanion {

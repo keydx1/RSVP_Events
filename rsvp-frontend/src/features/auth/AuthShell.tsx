@@ -103,7 +103,7 @@ export function AuthShell({
 
       {/* ── form column ───────────────────────────────────────────── */}
       <div className="rsvp-auth-form-panel relative flex min-h-[100dvh] flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-y-auto">
-        <div className="absolute top-3 right-4 z-10 sm:top-4 sm:right-6 lg:fixed">
+        <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 sm:top-[max(1rem,env(safe-area-inset-top))] sm:right-6 lg:fixed">
           <ThemeToggle />
         </div>
 

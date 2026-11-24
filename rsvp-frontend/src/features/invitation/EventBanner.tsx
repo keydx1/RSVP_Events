@@ -1,5 +1,6 @@
 import type { BannerConfig, Event } from '@/types/models';
 import { getFontPairing } from './fonts';
+import { InvitationElements } from './InvitationElements';
 
 /** Resolves the banner for an event, including the legacy `banner_path` column. */
 export function bannerFromEvent(event: Event): BannerConfig {
@@ -8,7 +9,7 @@ export function bannerFromEvent(event: Event): BannerConfig {
 
   // An event that was never customised keeps its original invitation layout:
   // no banner is rendered until the organizer saves an image or copy.
-  if (!banner.title && !banner.subtitle && !path) {
+  if (!banner.title && !banner.subtitle && !path && !banner.elements?.length) {
     return {};
   }
 
@@ -40,8 +41,9 @@ export function EventBanner({
 
   const hasImage = Boolean(banner.url || banner.path);
   const hasCopy = Boolean(banner.title || banner.subtitle);
+  const hasElements = Boolean(banner.elements?.length);
 
-  if (!hasImage && !hasCopy) return null;
+  if (!hasImage && !hasCopy && !hasElements) return null;
 
   const colors = {
     bg: banner.colors?.bg ?? 'var(--panel-dark)',
@@ -162,6 +164,12 @@ export function EventBanner({
           }}
         />
       </div>
+
+      {/* Freeform layer, drawn above the image and the copy. */}
+      <InvitationElements
+        elements={banner.elements}
+        defaults={{ font: banner.font ?? 'display', ink: colors.ink, accent: colors.primary }}
+      />
     </section>
   );
 }

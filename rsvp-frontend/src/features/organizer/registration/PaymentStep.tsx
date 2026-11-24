@@ -60,7 +60,7 @@ export function PaymentStep({
     const next: Record<string, string> = {};
 
     if (!/^\d{13,20}$/.test(reference)) next.gcash_reference = 'Enter the 13–20 digit GCash reference number.';
-    if (!PHONE_RE.test(sender)) next.gcash_sender_number = 'Enter the GCash sender number (09XXXXXXXXX).';
+    if (!PHONE_RE.test(sender)) next.gcash_sender_number = 'Enter the GCash receiver number (09XXXXXXXXX).';
     if (!proof) next.proof = 'Upload the GCash receipt screenshot.';
     if (proof && proof.size > 5 * 1024 * 1024) next.proof = 'The screenshot must be 5 MB or smaller.';
     if (!confirmed) next.recipient_confirmed = 'Confirm the recipient and the exact amount.';
@@ -214,20 +214,18 @@ export function PaymentStep({
                 {...ids}
                 inputMode="numeric"
                 maxLength={20}
-                placeholder="1234567890123"
                 value={reference}
                 onChange={(event) => setReference(event.target.value.replace(/\D/g, '').slice(0, 20))}
               />
             )}
           </Field>
 
-          <Field label="GCash sender number" error={errors.gcash_sender_number} required>
+          <Field label="GCash receiver number" error={errors.gcash_sender_number} required>
             {(ids) => (
               <Input
                 {...ids}
                 type="tel"
                 inputMode="numeric"
-                placeholder="09171234567"
                 value={sender}
                 onChange={(event) => setSender(event.target.value)}
               />
@@ -271,7 +269,11 @@ export function PaymentStep({
             </p>
           )}
 
-          <Button type="submit" fullWidth loading={submitting}>
+          {!confirmed && (
+            <p className="rsvp-hint">Tick the confirmation above to enable the receipt button.</p>
+          )}
+
+          <Button type="submit" fullWidth loading={submitting} disabled={!confirmed}>
             {submitting && status ? status : submitLabel}
           </Button>
         </form>

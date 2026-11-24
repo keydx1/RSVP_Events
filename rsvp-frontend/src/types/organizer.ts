@@ -2,7 +2,6 @@ import type { PaginationMeta } from './api';
 
 export const ORGANIZER_APPLICATION_STATUSES = [
   'payment_pending',
-  'pending_review',
   'paid',
   'rejected',
   'expired',
@@ -15,7 +14,6 @@ export type OrganizerStatusName =
   | 'none'
   | 'active'
   | 'payment_pending'
-  | 'pending_review'
   | 'paid'
   | 'rejected'
   | 'expired';

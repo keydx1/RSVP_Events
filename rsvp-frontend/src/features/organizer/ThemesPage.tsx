@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LayoutGrid, Palette, Plus } from 'lucide-react';
+import { LayoutGrid, Palette, Plus, Sparkles } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Button, LinkButton } from '@/components/ui/Button';
@@ -15,6 +15,7 @@ import { listEvents, listOrganizerThemes, saveOrganizerTheme } from '@/api/organ
 import { toApiError } from '@/api/client';
 import { QUERY_KEYS } from '@/lib/constants';
 import { toast } from '@/stores/toastStore';
+import type { Theme } from '@/types/models';
 
 export function OrganizerThemesPage() {
   const queryClient = useQueryClient();
@@ -24,6 +25,9 @@ export function OrganizerThemesPage() {
   const [accent, setAccent] = useState('#6FD6AE');
   const [error, setError] = useState<string | null>(null);
   const [seatingEventId, setSeatingEventId] = useState('');
+  const [applyTheme, setApplyTheme] = useState<Theme | null>(null);
+  const [applyEventId, setApplyEventId] = useState('');
+  const [applyError, setApplyError] = useState<string | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: QUERY_KEYS.organizerThemes,
@@ -40,6 +44,34 @@ export function OrganizerThemesPage() {
     if (seatingEventId || !eventsQuery.data?.items.length) return;
     setSeatingEventId(String(eventsQuery.data.items[0].id));
   }, [seatingEventId, eventsQuery.data]);
+
+  /*
+   * Applying a theme here is the same write the event's "Theme & template"
+   * screen makes. The event picker only lists the organizer's own events, so
+   * the generated invitation link immediately renders the new colours.
+   */
+  const applyMutation = useMutation({
+    mutationFn: () => {
+      if (!applyTheme) throw new Error('Choose a theme first.');
+      return saveOrganizerTheme({ theme_id: applyTheme.id, event_id: Number(applyEventId) });
+    },
+    onSuccess: (applied) => {
+      toast.success(`${applied.name} applied. The generated link now uses these colours.`);
+      setApplyTheme(null);
+      setApplyEventId('');
+      setApplyError(null);
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.organizerThemes });
+      void queryClient.invalidateQueries({ queryKey: ['organizer', 'events'] });
+      void queryClient.invalidateQueries({ queryKey: ['organizer', 'event'] });
+    },
+    onError: (caught) => setApplyError(toApiError(caught).message),
+  });
+
+  function openApply(theme: Theme) {
+    setApplyTheme(theme);
+    setApplyEventId(seatingEventId || String(eventsQuery.data?.items[0]?.id ?? ''));
+    setApplyError(null);
+  }
 
   const createMutation = useMutation({
     mutationFn: () => saveOrganizerTheme({ name, colors: { primary, accent } }),
@@ -105,8 +137,17 @@ export function OrganizerThemesPage() {
                       />
                     ))}
                 </div>
-                <p className="rsvp-hint mt-3">
-                  Apply this theme from an event's “Theme &amp; template” screen.
+                <Button
+                  className="mt-3 w-full"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => openApply(theme)}
+                  icon={<Sparkles size={14} aria-hidden="true" />}
+                >
+                  Apply to an event
+                </Button>
+                <p className="rsvp-hint mt-2">
+                  Colours appear in the generated invitation and share link.
                 </p>
               </Card>
             </li>
@@ -167,6 +208,86 @@ export function OrganizerThemesPage() {
           </>
         )}
       </section>
+
+      <Modal
+        open={Boolean(applyTheme)}
+        onClose={() => setApplyTheme(null)}
+        title="Apply theme to an event"
+        description={
+          applyTheme
+            ? `${applyTheme.name} will brand this event's pages and its generated links.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setApplyTheme(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => applyMutation.mutate()}
+              loading={applyMutation.isPending}
+              disabled={!applyEventId}
+              icon={<Sparkles size={16} aria-hidden="true" />}
+            >
+              Apply theme
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {applyError && (
+            <div role="alert" className="rounded-[var(--radius-sm)] bg-danger-bg p-3 text-sm text-danger">
+              {applyError}
+            </div>
+          )}
+
+          {eventsQuery.isLoading ? (
+            <Skeleton className="h-11" />
+          ) : !eventsQuery.data?.items.length ? (
+            <p className="rsvp-hint">
+              Create an event first, then come back to apply a theme to it.
+            </p>
+          ) : (
+            <Field label="Event" required>
+              {(ids) => (
+                <Select
+                  {...ids}
+                  value={applyEventId}
+                  onChange={(inputEvent) => setApplyEventId(inputEvent.target.value)}
+                >
+                  <option value="">Choose an event…</option>
+                  {eventsQuery.data?.items.map((event) => (
+                    <option key={event.id} value={event.id}>
+                      {event.title}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          )}
+
+          {applyTheme && (
+            <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-line p-3">
+              {[
+                applyTheme.colors?.primary,
+                applyTheme.colors?.accent,
+                applyTheme.colors?.bg,
+                applyTheme.colors?.ink,
+              ]
+                .filter(Boolean)
+                .map((color, index) => (
+                  <span
+                    key={index}
+                    aria-hidden="true"
+                    className="h-6 w-6 rounded-full border border-line"
+                    style={{ background: color as string }}
+                  />
+                ))}
+              <span className="text-sm font-semibold">{applyTheme.name}</span>
+            </div>
+          )}
+        </div>
+      </Modal>
 
       <Modal
         open={open}

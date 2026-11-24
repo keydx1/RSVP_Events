@@ -14,7 +14,6 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Select } from '@/components/ui/Select';
 import { ErrorState, Skeleton } from '@/components/ui/States';
 import { createEvent, getEvent, listOrganizerThemes, listOrganizerTemplates, updateEvent } from '@/api/organizer';
-import { listCategories } from '@/api/admin';
 import { toApiError } from '@/api/client';
 import { toDateTimeLocal } from '@/lib/formatters';
 import { QUERY_KEYS } from '@/lib/constants';
@@ -24,7 +23,6 @@ const schema = z
   .object({
     title: z.string().trim().min(3, 'Give the event a title of at least 3 characters.'),
     description: z.string().trim().max(5000).optional().or(z.literal('')),
-    category_id: z.string().optional(),
     theme_id: z.string().optional(),
     template_id: z.string().optional(),
     venue_name: z.string().trim().max(180).optional().or(z.literal('')),
@@ -58,11 +56,6 @@ export function EventFormPage() {
     enabled: isEdit,
   });
 
-  const categoriesQuery = useQuery({
-    queryKey: QUERY_KEYS.adminCategories({ per_page: 100 }),
-    queryFn: () => listCategories({ per_page: 100 }),
-  });
-
   const themesQuery = useQuery({ queryKey: QUERY_KEYS.organizerThemes, queryFn: listOrganizerThemes });
   const templatesQuery = useQuery({ queryKey: QUERY_KEYS.organizerTemplates, queryFn: listOrganizerTemplates });
 
@@ -77,7 +70,6 @@ export function EventFormPage() {
     defaultValues: {
       title: '',
       description: '',
-      category_id: '',
       theme_id: '',
       template_id: '',
       venue_name: '',
@@ -97,7 +89,6 @@ export function EventFormPage() {
     reset({
       title: event.title,
       description: event.description ?? '',
-      category_id: event.category_id ? String(event.category_id) : '',
       theme_id: event.theme_id ? String(event.theme_id) : '',
       template_id: event.template_id ? String(event.template_id) : '',
       venue_name: event.venue_name ?? '',
@@ -116,7 +107,6 @@ export function EventFormPage() {
     const payload = {
       title: values.title.trim(),
       description: values.description?.trim() || null,
-      category_id: values.category_id ? Number(values.category_id) : null,
       theme_id: values.theme_id ? Number(values.theme_id) : null,
       template_id: values.template_id ? Number(values.template_id) : null,
       venue_name: values.venue_name?.trim() || null,
@@ -195,19 +185,6 @@ export function EventFormPage() {
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Category" error={errors.category_id?.message}>
-              {(ids) => (
-                <Select {...ids} {...register('category_id')}>
-                  <option value="">Uncategorized</option>
-                  {categoriesQuery.data?.items.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-
             <Field label="Visibility" error={errors.visibility?.message}>
               {(ids) => (
                 <Select {...ids} {...register('visibility')}>

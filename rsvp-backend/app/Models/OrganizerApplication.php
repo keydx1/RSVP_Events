@@ -69,6 +69,6 @@ class OrganizerApplication extends Model
 
     public function isOpen(): bool
     {
-        return in_array($this->status, ['payment_pending', 'pending_review'], true);
+        return $this->status === 'payment_pending';
     }
 }

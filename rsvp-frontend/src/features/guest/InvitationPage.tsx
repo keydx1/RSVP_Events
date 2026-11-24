@@ -6,6 +6,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { ErrorState, Skeleton } from '@/components/ui/States';
 import { InvitationCanvas } from '@/features/invitation/InvitationCanvas';
 import { EventBanner, bannerFromEvent } from '@/features/invitation/EventBanner';
+import { ThemeRibbon } from '@/features/invitation/ThemeRibbon';
 import { AttendanceConfirmation } from '@/features/invitation/AttendanceConfirmation';
 import { submitAttendance } from '@/api/invitations';
 import { RsvpForm } from './RsvpForm';
@@ -80,7 +81,12 @@ export function InvitationPage() {
         <div className="space-y-3">
           {/* The organizer's designed invitation — same component as the designer preview. */}
           <div className={`mx-auto w-full ${landscape ? 'max-w-[800px]' : 'max-w-[520px]'}`}>
-            <InvitationCanvas design={template.design} event={event} guest={guest} />
+            <InvitationCanvas
+              design={template.design}
+              event={event}
+              guest={guest}
+              themeAccent={theme?.colors?.accent ?? null}
+            />
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -160,6 +166,9 @@ export function InvitationPage() {
           />
         </section>
       )}
+
+      {/* Theme colours sit below the template on every generated link. */}
+      <ThemeRibbon theme={theme} />
 
       {/* Attendance confirmation sits directly below the displayed template. */}
       <AttendanceConfirmation

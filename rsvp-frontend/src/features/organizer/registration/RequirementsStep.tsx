@@ -93,7 +93,6 @@ export function RequirementsStep({
               type="tel"
               inputMode="numeric"
               autoComplete="tel"
-              placeholder="09171234567"
               value={values.phone}
               onChange={(event) => onChange({ phone: event.target.value })}
             />
@@ -185,6 +184,10 @@ export function RequirementsStep({
         </p>
       )}
 
+      {!values.terms && (
+        <p className="rsvp-hint">Accept the terms above to continue to payment.</p>
+      )}
+
       <div className="flex gap-2">
         <Button
           type="button"
@@ -194,7 +197,7 @@ export function RequirementsStep({
           className="shrink-0 px-3"
           icon={<ArrowLeft size={16} aria-hidden="true" />}
         />
-        <Button type="submit" fullWidth loading={submitting}>
+        <Button type="submit" fullWidth loading={submitting} disabled={!values.terms}>
           {submitting ? 'Checking your ID…' : 'Continue to payment'}
         </Button>
       </div>

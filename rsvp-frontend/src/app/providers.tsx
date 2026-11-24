@@ -60,7 +60,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
     if (!error) return this.props.children;
 
     return (
-      <div className="grid min-h-screen place-items-center bg-bg px-4">
+      <div className="grid min-h-dvh place-items-center bg-bg px-4">
         <div className="rsvp-card w-full max-w-md p-6 text-center">
           <h1 className="font-display text-xl font-bold">This page hit an unexpected error</h1>
           <p className="rsvp-hint mt-2">

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { InvitationDesign, InvitationElement } from '@/types/models';
+import type { InvitationDesign, InvitationElement, InvitationFont } from '@/types/models';
 import { getFontPairing } from './fonts';
 
 /** Uploaded element images are served by the API; the URL is derived, never trusted. */
@@ -9,7 +9,14 @@ export function elementSource(element: InvitationElement): string | null {
   return null;
 }
 
-function ElementView({ element, design }: { element: InvitationElement; design: InvitationDesign }) {
+/** Palette/type the layer falls back to when an element has no own values. */
+interface ElementTheme {
+  font: InvitationFont;
+  ink: string;
+  accent: string;
+}
+
+function ElementView({ element, theme }: { element: InvitationElement; theme: ElementTheme }) {
   const base: CSSProperties = {
     position: 'absolute',
     left: `${element.x}%`,
@@ -51,7 +58,7 @@ function ElementView({ element, design }: { element: InvitationElement; design: 
     const shape = element.shape ?? 'rectangle';
     const shared: CSSProperties = {
       ...base,
-      background: shape === 'frame' || shape === 'line' ? 'transparent' : (element.fill ?? design.palette.accent),
+      background: shape === 'frame' || shape === 'line' ? 'transparent' : (element.fill ?? theme.accent),
       borderRadius:
         shape === 'circle'
           ? '50%'
@@ -63,7 +70,7 @@ function ElementView({ element, design }: { element: InvitationElement; design: 
         <div
           style={{
             ...shared,
-            border: `${element.border_width ?? 0.4}cqw solid ${element.fill ?? design.palette.accent}`,
+            border: `${element.border_width ?? 0.4}cqw solid ${element.fill ?? theme.accent}`,
             borderRadius: `${element.radius ?? 0}%`,
           }}
         />
@@ -75,7 +82,7 @@ function ElementView({ element, design }: { element: InvitationElement; design: 
         <div
           style={{
             ...base,
-            background: element.fill ?? design.palette.accent,
+            background: element.fill ?? theme.accent,
             borderRadius: 999,
             height: `${Math.min(element.h, 1.2)}%`,
           }}
@@ -94,7 +101,7 @@ function ElementView({ element, design }: { element: InvitationElement; design: 
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: element.color ?? design.palette.accent,
+          color: element.color ?? theme.accent,
           fontSize: `${Math.max(2, Math.min(element.w, element.h))}cqw`,
           lineHeight: 1,
           userSelect: 'none',
@@ -105,7 +112,7 @@ function ElementView({ element, design }: { element: InvitationElement; design: 
     );
   }
 
-  const pairing = getFontPairing(element.font ?? design.font);
+  const pairing = getFontPairing(element.font ?? theme.font);
 
   return (
     <div
@@ -121,7 +128,7 @@ function ElementView({ element, design }: { element: InvitationElement; design: 
         style={{
           margin: 0,
           width: '100%',
-          color: element.color ?? design.palette.ink,
+          color: element.color ?? theme.ink,
           fontFamily: pairing.display,
           fontSize: `${element.font_size ?? 4}cqw`,
           fontWeight: (element.weight ?? 'normal') === 'bold' ? 700 : 400,
@@ -147,9 +154,24 @@ function ElementView({ element, design }: { element: InvitationElement; design: 
  * designer preview, in PNG/PDF export and on the guest's phone. The layer is
  * inert here — only the designer overlay handles pointers.
  */
-export function InvitationElements({ design }: { design: InvitationDesign }) {
-  const elements = design.elements ?? [];
+export function InvitationElements({
+  design,
+  elements: onlyElements,
+  defaults,
+}: {
+  design?: InvitationDesign;
+  /** Explicit layer list, for canvases that are not an invitation design. */
+  elements?: InvitationElement[];
+  defaults?: Partial<ElementTheme>;
+}) {
+  const elements = onlyElements ?? design?.elements ?? [];
   if (!elements.length) return null;
+
+  const theme: ElementTheme = {
+    font: defaults?.font ?? design?.font ?? 'classic-sans',
+    ink: defaults?.ink ?? design?.palette.ink ?? '#1B2A22',
+    accent: defaults?.accent ?? design?.palette.accent ?? '#C8A96A',
+  };
 
   return (
     <div
@@ -159,7 +181,7 @@ export function InvitationElements({ design }: { design: InvitationDesign }) {
       {[...elements]
         .sort((a, b) => (a.z ?? 1) - (b.z ?? 1))
         .map((element) => (
-          <ElementView key={element.id} element={element} design={design} />
+          <ElementView key={element.id} element={element} theme={theme} />
         ))}
     </div>
   );

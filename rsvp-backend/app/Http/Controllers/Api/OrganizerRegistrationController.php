@@ -12,6 +12,7 @@ use App\Models\OrganizerApplication;
 use App\Services\OrganizerRegistrationService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -109,6 +110,17 @@ class OrganizerRegistrationController extends Controller
             $request->validated(),
             $request->file('proof'),
         );
+
+        // The receipt is verified, so this is the first point where the
+        // applicant gets a session: the account is signed in only once the
+        // payment has activated organizer access.
+        if (! $request->user('sanctum')) {
+            Auth::login($application->user);
+
+            if ($request->hasSession()) {
+                $request->session()->regenerate();
+            }
+        }
 
         return ApiResponse::data(
             $this->registrations->statusPayload($application->load('user')),
