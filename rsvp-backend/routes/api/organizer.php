@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Organizer\AnnouncementController;
 use App\Http\Controllers\Api\Organizer\AttendanceResponseController;
 use App\Http\Controllers\Api\Organizer\CheckInController;
 use App\Http\Controllers\Api\Organizer\DashboardController;
@@ -29,7 +30,12 @@ Route::middleware('auth:sanctum')->prefix('organizer')->group(function () {
 | an ended paid month, and each feature is gated by a permission so an admin
 | can take a capability away from the organizer role without changing code.
 */
-Route::middleware(['auth:sanctum', 'role:organizer,admin', 'organizer.subscription'])->prefix('organizer')->group(function () {    // O1
+Route::middleware(['auth:sanctum', 'role:organizer,admin', 'organizer.subscription'])->prefix('organizer')->group(function () {
+    // A12 — active admin broadcasts for the header bell. No permission on
+    // purpose: every organizer should be able to read platform notices.
+    Route::get('announcements', [AnnouncementController::class, 'index']);
+
+    // O1
     Route::get('dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:organizer.dashboard.view');
 

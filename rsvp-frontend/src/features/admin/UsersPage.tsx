@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
-import { LinkButton } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { Select } from '@/components/ui/Select';
 import { SearchInput } from '@/components/ui/SearchInput';
@@ -13,6 +14,7 @@ import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
 import { Pagination } from '@/components/ui/Pagination';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
 import { deleteUser, listUsers, updateUserRole } from '@/api/admin';
+import { AdminUserForm } from './UserForm';
 import { toApiError } from '@/api/client';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePagination } from '@/hooks/usePagination';
@@ -28,6 +30,7 @@ export function AdminUsersPage() {
   const [role, setRole] = useState<'' | RoleName>('');
   const { page, setPage, perPage } = usePagination();
   const [pendingDelete, setPendingDelete] = useState<User | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const debouncedSearch = useDebounce(search);
   const params = { page, per_page: perPage, search: debouncedSearch || undefined, role: role || undefined };
@@ -62,9 +65,9 @@ export function AdminUsersPage() {
         title="Users"
         description="Every account, its role and its status."
         actions={
-          <LinkButton to="/admin/users/new" icon={<Plus size={16} aria-hidden="true" />}>
+          <Button onClick={() => setCreateOpen(true)} icon={<Plus size={16} aria-hidden="true" />}>
             Add user
-          </LinkButton>
+          </Button>
         }
       />
 
@@ -201,6 +204,24 @@ export function AdminUsersPage() {
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}
       />
+
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Add user"
+        description="The account is created active and can sign in immediately."
+        size="md"
+      >
+        {createOpen && (
+          <AdminUserForm
+            onSaved={() => {
+              setCreateOpen(false);
+              void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+            }}
+            onCancel={() => setCreateOpen(false)}
+          />
+        )}
+      </Modal>
     </>
   );
 }

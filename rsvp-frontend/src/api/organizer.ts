@@ -2,6 +2,7 @@ import { api, ensureCsrf } from './client';
 import type { ApiEnvelope, ListParams, PaginationMeta } from '@/types/api';
 import type { CheckInResult, RsvpStatus } from '@/types/enums';
 import type {
+  Announcement,
   Attendance,
   AttendanceOverview,
   CheckIn,
@@ -27,6 +28,14 @@ export interface Paged<T> {
 
 function paged<T>(envelope: ApiEnvelope<T[]>): Paged<T> {
   return { items: envelope.data ?? [], meta: envelope.meta ?? {} };
+}
+
+/* ── A12 announcements (organizer header bell) ────────────────────── */
+
+/** Active admin broadcasts addressed to everyone or to organizers. */
+export async function listOrganizerAnnouncements(): Promise<Announcement[]> {
+  const { data } = await api.get<ApiEnvelope<Announcement[]>>('/api/organizer/announcements');
+  return data.data ?? [];
 }
 
 /* ── O1 dashboard ─────────────────────────────────────────────────── */

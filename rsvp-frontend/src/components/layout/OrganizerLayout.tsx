@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { AppShell, SidebarBrand, SidebarUserFooter } from './AppShell';
+import { AnnouncementBell } from './AnnouncementBell';
 import type { NavItem } from './SidebarNav';
 import { useAuthStore } from '@/stores/authStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -129,6 +130,7 @@ export function OrganizerLayout() {
     <AppShell
       title="Organizer"
       navItems={navItems}
+      topbarActions={<AnnouncementBell />}
       sidebarHeader={<SidebarBrand subtitle="Organizer workspace" />}
       sidebarFooter={
         <SidebarUserFooter

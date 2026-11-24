@@ -27,6 +27,7 @@ export const QUERY_KEYS = {
   adminOrganizerApplications: (params?: unknown) =>
     ['admin', 'organizer-applications', params] as const,
   organizerDashboard: ['organizer', 'dashboard'] as const,
+  organizerAnnouncements: ['organizer', 'announcements'] as const,
   organizerSubscription: ['organizer', 'subscription'] as const,
   organizerApplication: (token: string | null) =>
     ['organizer', 'application', token ?? 'mine'] as const,
