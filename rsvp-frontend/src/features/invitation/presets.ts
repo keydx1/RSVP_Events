@@ -292,9 +292,6 @@ export function createBlankDesign(event: Event): InvitationDesign {
   };
 }
 
-/** Decorative stickers offered by the designer and the new-template flow. */
-export const STICKERS = ['✦', '❦', '✿', '❀', '❤', '☘', '✧', '❁', '☾', '✵'];
-
 /** Shape presets for the freeform layer. */
 export const SHAPE_PRESETS = ['rectangle', 'circle', 'line', 'frame'] as const;
 

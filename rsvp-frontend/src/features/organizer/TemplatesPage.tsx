@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -35,6 +35,7 @@ import { designFromTemplate } from '@/features/invitation/designFromTemplate';
 import {
   CATALOG_EVENT_TYPES,
   catalogTemplatesFor,
+  findCatalogTemplate,
   type CatalogTemplate,
 } from '@/features/invitation/catalog';
 import { OrientationToggle } from '@/features/invitation/OrientationToggle';
@@ -43,11 +44,11 @@ import {
   INVITATION_PRESETS,
   SAMPLE_EVENT,
   SHAPE_PRESETS,
-  STICKERS,
   createBlankDesign,
   createDesignFromPreset,
   findPreset,
 } from '@/features/invitation/presets';
+import { STICKER_SETS, stickersForSet } from '@/features/invitation/stickers';
 import {
   deleteOrganizerTemplate,
   listEvents,
@@ -199,6 +200,13 @@ export function OrganizerTemplatesPage() {
   const [textBoxes, setTextBoxes] = useState<Partial<Record<InvitationTextField, BaseTextBox>>>(
     {},
   );
+  // The chosen catalog design leads with its event type's sticker set; the
+  // dropdown still offers all 30 event types from the design set.
+  const [stickerSetId, setStickerSetId] = useState('general');
+  useEffect(() => {
+    const eventType = findCatalogTemplate(design.preset)?.eventType;
+    if (eventType) setStickerSetId(eventType);
+  }, [design.preset]);
 
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Template | null>(null);
@@ -1008,9 +1016,23 @@ export function OrganizerTemplatesPage() {
               </div>
 
               <div className="mt-3">
-                <p className="rsvp-label">Stickers</p>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="rsvp-label mb-0">Stickers</p>
+                  <Select
+                    value={stickerSetId}
+                    aria-label="Sticker set"
+                    className="max-w-[13rem]"
+                    onChange={(event) => setStickerSetId(event.target.value)}
+                  >
+                    {STICKER_SETS.map((set) => (
+                      <option key={set.id} value={set.id}>
+                        {set.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
                 <ul className="flex flex-wrap gap-1.5">
-                  {STICKERS.map((sticker) => (
+                  {stickersForSet(stickerSetId).map((sticker) => (
                     <li key={sticker}>
                       <button
                         type="button"
@@ -1259,7 +1281,7 @@ export function OrganizerTemplatesPage() {
                           />
                         )}
                       </Field>
-                      <Field label="Colour" hint="Pick any colour for symbol stickers.">
+                      <Field label="Colour" hint="Pick any colour — the sticker follows it.">
                         {(ids) => (
                           <input
                             {...ids}

@@ -53,10 +53,10 @@ import {
   PALETTE_SWATCHES,
   SAMPLE_EVENT,
   SHAPE_PRESETS,
-  STICKERS,
   createDesignFromPreset,
   findPreset,
 } from '@/features/invitation/presets';
+import { STICKER_SETS, stickersForSet } from '@/features/invitation/stickers';
 import {
   CATALOG_TEMPLATES,
   catalogPreviewEvent,
@@ -167,6 +167,13 @@ export function TemplateDesignerPage() {
   const [baseCanvasWidth, setBaseCanvasWidth] = useState(0);
   const [uploadingElement, setUploadingElement] = useState(false);
   const elementFileRef = useRef<HTMLInputElement>(null);
+  // The chosen catalog design leads with its event type's sticker set, and the
+  // dropdown still offers all 30 event types from the design set.
+  const [stickerSetId, setStickerSetId] = useState('general');
+  useEffect(() => {
+    const eventType = findCatalogTemplate(design?.preset)?.eventType;
+    if (eventType) setStickerSetId(eventType);
+  }, [design?.preset]);
   const undoStack = useRef<InvitationDesign[]>([]);
   const redoStack = useRef<InvitationDesign[]>([]);
 
@@ -1883,9 +1890,23 @@ export function TemplateDesignerPage() {
             </div>
 
             <div className="mt-3">
-              <p className="rsvp-label">Asset library · stickers</p>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="rsvp-label mb-0">Asset library · stickers</p>
+                <Select
+                  value={stickerSetId}
+                  aria-label="Sticker set"
+                  className="max-w-[13rem]"
+                  onChange={(inputEvent) => setStickerSetId(inputEvent.target.value)}
+                >
+                  {STICKER_SETS.map((set) => (
+                    <option key={set.id} value={set.id}>
+                      {set.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
               <ul className="flex flex-wrap gap-1.5">
-                {STICKERS.map((sticker) => (
+                {stickersForSet(stickerSetId).map((sticker) => (
                   <li key={sticker}>
                     <button
                       type="button"
@@ -2179,7 +2200,7 @@ export function TemplateDesignerPage() {
                         />
                       )}
                     </Field>
-                    <Field label="Colour" hint="Pick any colour for symbol stickers.">
+                    <Field label="Colour" hint="Pick any colour — the sticker follows it.">
                       {(ids) => (
                         <input
                           {...ids}
