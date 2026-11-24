@@ -54,7 +54,7 @@ export function PhotoEditor({
       // Keep the framing the organizer already chose when replacing a photo.
       onChange(
         photo
-          ? { ...framing, fit: photo.fit, position_x: photo.position_x, position_y: photo.position_y, zoom: photo.zoom }
+          ? { ...framing, fit: photo.fit, position_x: photo.position_x, position_y: photo.position_y, zoom: photo.zoom, opacity: photo.opacity }
           : framing,
       );
       toast.success('Photo added to the invitation.');
@@ -179,6 +179,21 @@ export function PhotoEditor({
               )}
             </Field>
           </div>
+
+          <Field label={`Opacity ${Math.round((photo.opacity ?? 1) * 100)}%`}>
+            {(ids) => (
+              <input
+                {...ids}
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={photo.opacity ?? 1}
+                onChange={(event) => patch({ opacity: Number(event.target.value) })}
+                className="w-full accent-[var(--primary-strong)]"
+              />
+            )}
+          </Field>
 
           {onPhotoAsBackgroundChange && (
             <div className="space-y-1">

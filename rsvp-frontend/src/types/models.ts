@@ -188,6 +188,8 @@ export interface InvitationPhoto {
   position_y: number;
   /** 1 = unzoomed, up to 3 = zoomed in. */
   zoom: number;
+  /** 0–1 photo transparency; absent means fully opaque. */
+  opacity?: number;
 }
 
 /** Copy blocks of the invitation that the organizer can click on the canvas. */
@@ -239,6 +241,11 @@ export interface InvitationDesign {
   background_removed?: boolean;
   /** Built-in copy blocks the organizer deleted from this design. */
   hidden_text_fields?: InvitationTextField[];
+  /**
+   * Text typed over the event-derived lines (date & venue, RSVP deadline).
+   * Empty or absent falls back to the event's own details.
+   */
+  text_overrides?: Partial<Record<InvitationTextField, string>>;
 }
 
 export interface Template {

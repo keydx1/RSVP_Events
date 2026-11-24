@@ -264,6 +264,8 @@ class TemplateController extends Controller
             'design.photo.position_x' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'design.photo.position_y' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'design.photo.zoom' => ['nullable', 'numeric', 'min:1', 'max:3'],
+            // Transparency of the uploaded photo, 0 (invisible) to 1 (solid).
+            'design.photo.opacity' => ['nullable', 'numeric', 'min:0', 'max:1'],
             // Typography pairings. `sans`/`display` are the legacy values saved
             // before the designer offered named pairings; they stay valid so old
             // designs keep loading.
@@ -298,6 +300,10 @@ class TemplateController extends Controller
                 'string',
                 Rule::in(['subtitle', 'headline', 'meta', 'message', 'footer', 'deadline']),
             ],
+            // Text typed over the event-derived date & venue / deadline lines.
+            // Absent or empty means the event's own details are shown instead.
+            'design.text_overrides' => ['nullable', 'array'],
+            'design.text_overrides.*' => ['nullable', 'string', 'max:400'],
             // Freeform drag-and-drop layer. Every property is validated so the
             // renderer never receives an unbounded or unknown element.
             'design.elements' => ['nullable', 'array', 'max:60'],
@@ -430,6 +436,7 @@ class TemplateController extends Controller
                 'position_x' => (float) ($design['photo']['position_x'] ?? 50),
                 'position_y' => (float) ($design['photo']['position_y'] ?? 50),
                 'zoom' => (float) ($design['photo']['zoom'] ?? 1),
+                'opacity' => (float) ($design['photo']['opacity'] ?? 1),
             ];
         } else {
             $design['photo'] = null;
@@ -443,6 +450,9 @@ class TemplateController extends Controller
         $design['background_removed'] = (bool) ($design['background_removed'] ?? false);
         $design['hidden_text_fields'] = $this->normalizeHiddenTextFields(
             $design['hidden_text_fields'] ?? [],
+        );
+        $design['text_overrides'] = $this->normalizeTextOverrides(
+            $design['text_overrides'] ?? [],
         );
 
         return $design;
@@ -495,6 +505,33 @@ class TemplateController extends Controller
             }
 
             $clean[] = $field;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Keep only known copy fields with non-empty text. Clearing a field removes
+     * its override so the invitation falls back to the event's own details.
+     *
+     * @return array<string, string>
+     */
+    private function normalizeTextOverrides(mixed $overrides): array
+    {
+        if (! is_array($overrides)) {
+            return [];
+        }
+
+        $clean = [];
+
+        foreach (['subtitle', 'headline', 'meta', 'message', 'footer', 'deadline'] as $field) {
+            $value = $overrides[$field] ?? null;
+
+            if (! is_string($value) || trim($value) === '') {
+                continue;
+            }
+
+            $clean[$field] = substr($value, 0, 400);
         }
 
         return $clean;

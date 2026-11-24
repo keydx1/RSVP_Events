@@ -52,6 +52,8 @@ import {
   INVITATION_PRESETS,
   PALETTE_SWATCHES,
   SAMPLE_EVENT,
+  SHAPE_PRESETS,
+  STICKERS,
   createDesignFromPreset,
   findPreset,
 } from '@/features/invitation/presets';
@@ -87,10 +89,6 @@ import type {
 } from '@/types/models';
 
 type ExportKind = 'png' | 'pdf' | 'html';
-
-/** Decorative assets available without leaving the designer. */
-const STICKERS = ['✦', '❦', '✿', '❀', '❤', '☘', '✧', '❁', '☾', '✵'];
-const SHAPE_PRESETS = ['rectangle', 'circle', 'line', 'frame'] as const;
 
 const TEXT_FIELD_LABELS: Record<InvitationTextField, string> = {
   subtitle: 'Eyebrow line',
@@ -409,17 +407,28 @@ export function TemplateDesignerPage() {
   }
 
   function handleFieldChange(field: InvitationTextField, value: string) {
-    if (!design || field === 'meta' || field === 'deadline') return;
     setTextFieldValue(field, value);
   }
 
   /** Typing in a hidden field brings it back instead of staying invisible. */
   function setTextFieldValue(field: InvitationTextField, value: string) {
-    if (!design || field === 'meta' || field === 'deadline') return;
+    if (!design) return;
+    const hidden_text_fields = (design.hidden_text_fields ?? []).filter((item) => item !== field);
+
+    // The date/venue and deadline lines are rendered from the event, so an
+    // edited version is saved as an override; clearing it restores the event.
+    if (field === 'meta' || field === 'deadline') {
+      const text_overrides = { ...(design.text_overrides ?? {}) };
+      if (value.trim()) text_overrides[field] = value;
+      else delete text_overrides[field];
+      replaceDesign({ ...design, text_overrides, hidden_text_fields });
+      return;
+    }
+
     replaceDesign({
       ...design,
       [field]: value,
-      hidden_text_fields: (design.hidden_text_fields ?? []).filter((item) => item !== field),
+      hidden_text_fields,
     });
   }
 
@@ -1410,6 +1419,23 @@ export function TemplateDesignerPage() {
               />
             )}
 
+            {/* The uploaded photo keeps the same guide box as a picture layer,
+                so its area is visible on the canvas before it is clicked. */}
+            {!previewMode && !selectedPhoto && photoBox && (
+              <div
+                data-export-ignore="true"
+                aria-hidden="true"
+                className="pointer-events-none absolute rounded-[4px] border border-dashed"
+                style={{
+                  left: photoBox.left,
+                  top: photoBox.top,
+                  width: photoBox.width,
+                  height: photoBox.height,
+                  borderColor: design.palette.ink,
+                }}
+              />
+            )}
+
             {!previewMode && selectedPhoto && photoBox && (
               <BaseTextHandles
                 field="photo"
@@ -1731,6 +1757,38 @@ export function TemplateDesignerPage() {
                     maxLength={240}
                     placeholder="We hope to see you there."
                     onChange={(inputEvent) => setTextFieldValue('footer', inputEvent.target.value)}
+                  />
+                )}
+              </Field>
+
+              <Field
+                label="Date &amp; venue"
+                hint="Leave blank to use the event's own date and venue again."
+              >
+                {(ids) => (
+                  <Input
+                    {...ids}
+                    value={design.text_overrides?.meta ?? ''}
+                    maxLength={300}
+                    placeholder="Fri, Jun 12, 2027 · Garden Pavilion"
+                    onChange={(inputEvent) => setTextFieldValue('meta', inputEvent.target.value)}
+                  />
+                )}
+              </Field>
+
+              <Field
+                label="RSVP deadline"
+                hint="Leave blank to use the event's RSVP deadline."
+              >
+                {(ids) => (
+                  <Input
+                    {...ids}
+                    value={design.text_overrides?.deadline ?? ''}
+                    maxLength={200}
+                    placeholder="Kindly reply by Jun 1"
+                    onChange={(inputEvent) =>
+                      setTextFieldValue('deadline', inputEvent.target.value)
+                    }
                   />
                 )}
               </Field>
@@ -2108,18 +2166,33 @@ export function TemplateDesignerPage() {
                 )}
 
                 {selectedElement.type === 'sticker' && (
-                  <Field label="Sticker character" hint="Any emoji or symbol works.">
-                    {(ids) => (
-                      <Input
-                        {...ids}
-                        value={selectedElement.sticker ?? ''}
-                        maxLength={8}
-                        onChange={(inputEvent) =>
-                          changeElement(selectedElement.id, { sticker: inputEvent.target.value })
-                        }
-                      />
-                    )}
-                  </Field>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Field label="Sticker character" hint="Any emoji or symbol works.">
+                      {(ids) => (
+                        <Input
+                          {...ids}
+                          value={selectedElement.sticker ?? ''}
+                          maxLength={8}
+                          onChange={(inputEvent) =>
+                            changeElement(selectedElement.id, { sticker: inputEvent.target.value })
+                          }
+                        />
+                      )}
+                    </Field>
+                    <Field label="Colour" hint="Pick any colour for symbol stickers.">
+                      {(ids) => (
+                        <input
+                          {...ids}
+                          type="color"
+                          value={selectedElement.color ?? design.palette.accent}
+                          onChange={(inputEvent) =>
+                            changeElement(selectedElement.id, { color: inputEvent.target.value })
+                          }
+                          className="rsvp-input h-10 p-1"
+                        />
+                      )}
+                    </Field>
+                  </div>
                 )}
 
                 {selectedElement.type === 'shape' && (

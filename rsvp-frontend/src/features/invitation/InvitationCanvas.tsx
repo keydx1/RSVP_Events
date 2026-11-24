@@ -180,7 +180,9 @@ function EditableText({
       style={baseStyle}
       onBlur={(event) => {
         const text = event.currentTarget.innerText.replace(/\u00a0/g, ' ').trim();
-        onFieldChange?.(field, text);
+        // Clicking a block without changing it must not create a new history
+        // step or freeze a date/venue line that still follows the event.
+        if (text !== value) onFieldChange?.(field, text);
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') event.currentTarget.blur();
@@ -263,7 +265,9 @@ export function InvitationCanvas({
   const photo = design.photo ?? null;
   const hiddenFields = new Set<InvitationTextField>(design.hidden_text_fields ?? []);
   const hidden = (field: InvitationTextField) => hiddenFields.has(field);
-  const showDeadline = Boolean(event.rsvp_deadline) && !hidden('deadline');
+  const showDeadline =
+    (Boolean(event.rsvp_deadline) || Boolean(design.text_overrides?.deadline)) &&
+    !hidden('deadline');
   const showFooter = (editable || Boolean(design.footer)) && !hidden('footer');
 
   const shell: CSSProperties = {
@@ -571,6 +575,7 @@ export function InvitationCanvas({
               objectPosition: `${photo.position_x}% ${photo.position_y}%`,
               transform: `scale(${photo.zoom || 1})`,
               transformOrigin: `${photo.position_x}% ${photo.position_y}%`,
+              opacity: photo.opacity ?? 1,
               display: 'block',
             }}
           />
@@ -614,6 +619,7 @@ export function InvitationCanvas({
               // Zoom grows away from the chosen focal point, so the framing the
               // organizer picked stays put instead of drifting to the centre.
               transformOrigin: `${photo.position_x}% ${photo.position_y}%`,
+              opacity: photo.opacity ?? 1,
               display: 'block',
             }}
           />
@@ -683,9 +689,10 @@ export function InvitationCanvas({
         <EditableText
           as="p"
           field="meta"
-          value={`${when}${where ? ` · ${where}` : ''}`}
+          value={design.text_overrides?.meta ?? `${when}${where ? ` · ${where}` : ''}`}
           label="Date and venue"
-          editable={false}
+          editable={editable}
+          onFieldChange={onFieldChange}
           offset={design.text_offsets?.meta}
           onOffsetChange={onTextOffsetChange}
           onDragStart={onTextDragStart}
@@ -751,9 +758,13 @@ export function InvitationCanvas({
             <EditableText
               as="p"
               field="deadline"
-              value={`Kindly reply by ${formatDateTime(event.rsvp_deadline)}`}
+              value={
+                design.text_overrides?.deadline ??
+                `Kindly reply by ${formatDateTime(event.rsvp_deadline)}`
+              }
               label="RSVP deadline"
-              editable={false}
+              editable={editable}
+              onFieldChange={onFieldChange}
               offset={design.text_offsets?.deadline}
               onOffsetChange={onTextOffsetChange}
               onDragStart={onTextDragStart}
