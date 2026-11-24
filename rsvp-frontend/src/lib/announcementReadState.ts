@@ -1,17 +1,18 @@
 /**
- * Which broadcasts an organizer has already opened. The badge only needs to
- * survive a reload, so read state lives in the browser per account instead of
- * a table and a write on every glance at the bell.
+ * Which broadcasts an organizer has already opened, and which ones they have
+ * deleted from the bell. Both are per account and live in the browser: the
+ * bell is a hint, never a source of truth, so no table or write is needed.
  */
-const PREFIX = 'announcements-seen';
+const SEEN_PREFIX = 'announcements-seen';
+const HIDDEN_PREFIX = 'announcements-hidden';
 
-function storageKey(userId: number | string | null): string {
-  return `${PREFIX}:${userId ?? 'anonymous'}`;
+function storageKey(prefix: string, userId: number | string | null): string {
+  return `${prefix}:${userId ?? 'anonymous'}`;
 }
 
-export function readSeenIds(userId: number | string | null): number[] {
+function readIds(key: string): number[] {
   try {
-    const raw = window.localStorage.getItem(storageKey(userId));
+    const raw = window.localStorage.getItem(key);
     if (!raw) return [];
 
     const parsed: unknown = JSON.parse(raw);
@@ -24,10 +25,27 @@ export function readSeenIds(userId: number | string | null): number[] {
   }
 }
 
-export function rememberSeenIds(userId: number | string | null, ids: number[]): void {
+function writeIds(key: string, ids: number[]): void {
   try {
-    window.localStorage.setItem(storageKey(userId), JSON.stringify(ids));
+    window.localStorage.setItem(key, JSON.stringify(ids));
   } catch {
-    // Ignored on purpose: the badge is a hint, never a source of truth.
+    // Ignored on purpose: the bell is a hint, never a source of truth.
   }
+}
+
+export function readSeenIds(userId: number | string | null): number[] {
+  return readIds(storageKey(SEEN_PREFIX, userId));
+}
+
+export function rememberSeenIds(userId: number | string | null, ids: number[]): void {
+  writeIds(storageKey(SEEN_PREFIX, userId), ids);
+}
+
+/** Notifications the organizer deleted from the bell. */
+export function readHiddenIds(userId: number | string | null): number[] {
+  return readIds(storageKey(HIDDEN_PREFIX, userId));
+}
+
+export function rememberHiddenIds(userId: number | string | null, ids: number[]): void {
+  writeIds(storageKey(HIDDEN_PREFIX, userId), ids);
 }

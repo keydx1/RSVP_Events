@@ -337,6 +337,7 @@ export async function fetchSeating(eventId: number | string): Promise<SeatingSta
 }
 
 export interface SeatingTablePayload {
+  number?: string | null;
   name: string;
   capacity: number;
   notes?: string | null;

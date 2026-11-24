@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './cn';
 
@@ -10,6 +11,8 @@ interface ModalProps {
   children?: ReactNode;
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  /** Centre the panel on every screen size instead of a mobile bottom sheet. */
+  centered?: boolean;
 }
 
 const SIZES = {
@@ -27,7 +30,16 @@ const FOCUSABLE =
 /** Fields are the useful place to start typing, so they win over chrome. */
 const FIRST_FIELD = 'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])';
 
-export function Modal({ open, onClose, title, description, children, footer, size = 'md' }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = 'md',
+  centered = false,
+}: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<Element | null>(null);
 
@@ -97,8 +109,13 @@ export function Modal({ open, onClose, title, description, children, footer, siz
 
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4">
+  return createPortal(
+    <div
+      className={cn(
+        'fixed inset-0 z-[60] flex justify-center',
+        centered ? 'items-center p-4' : 'items-end p-0 sm:items-center sm:p-4',
+      )}
+    >
       <div
         className="absolute inset-0"
         style={{ background: 'var(--overlay)' }}
@@ -112,7 +129,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'rsvp-card relative z-10 max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-b-none pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] shadow-[var(--shadow-lg)] sm:max-h-[90vh] sm:rounded-b-[var(--radius-lg)] sm:p-5',
+          'rsvp-card relative z-10 max-h-[92dvh] w-full overflow-y-auto overscroll-contain shadow-[var(--shadow-lg)]',
+          centered
+            ? 'rounded-[var(--radius-lg)] p-5'
+            : 'rounded-b-none pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:max-h-[90vh] sm:rounded-b-[var(--radius-lg)] sm:p-5',
           SIZES[size],
         )}
       >
@@ -139,6 +159,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -13,7 +13,7 @@ class SeatingTable extends Model
 
     protected $table = 'seating_tables';
 
-    protected $fillable = ['event_id', 'name', 'capacity', 'notes', 'sort_order'];
+    protected $fillable = ['event_id', 'number', 'name', 'capacity', 'notes', 'sort_order'];
 
     protected function casts(): array
     {

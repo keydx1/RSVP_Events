@@ -1,26 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Bell } from 'lucide-react';
+import { Bell, Trash2 } from 'lucide-react';
 import { listOrganizerAnnouncements } from '@/api/organizer';
 import { QUERY_KEYS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/formatters';
-import { readSeenIds, rememberSeenIds } from '@/lib/announcementReadState';
+import {
+  readHiddenIds,
+  readSeenIds,
+  rememberHiddenIds,
+  rememberSeenIds,
+} from '@/lib/announcementReadState';
 import { useAuth } from '@/hooks/useAuth';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import type { Announcement } from '@/types/models';
 
 /**
  * Sits in the organizer top bar next to the theme switch. The badge counts
  * broadcasts this account has not opened yet; opening the panel clears it.
+ *
+ * The organizer can delete a notification from their own bell. Deleting only
+ * hides it for this account (the admin still owns the broadcast), so the state
+ * lives next to the read state in the browser instead of on the server.
  */
 export function AnnouncementBell() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<number[]>(() => readSeenIds(userId));
+  const [hidden, setHidden] = useState<number[]>(() => readHiddenIds(userId));
+  const [pendingDelete, setPendingDelete] = useState<Announcement | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  // Read state is per account: switching users must not inherit the badge.
+  // Read and deleted state are per account: switching users must not inherit
+  // another organizer's bell.
   useEffect(() => {
     setSeen(readSeenIds(userId));
+    setHidden(readHiddenIds(userId));
   }, [userId]);
 
   const { data: announcements = [] } = useQuery({
@@ -29,9 +44,14 @@ export function AnnouncementBell() {
     staleTime: 60_000,
   });
 
+  const visible = useMemo(
+    () => announcements.filter((announcement) => !hidden.includes(announcement.id)),
+    [announcements, hidden],
+  );
+
   const unread = useMemo(
-    () => announcements.filter((announcement) => !seen.includes(announcement.id)).length,
-    [announcements, seen],
+    () => visible.filter((announcement) => !seen.includes(announcement.id)).length,
+    [visible, seen],
   );
 
   // Clicking elsewhere or pressing Escape closes the panel.
@@ -53,13 +73,19 @@ export function AnnouncementBell() {
     };
   }, [open]);
 
+  function dismiss(id: number) {
+    const ids = [...new Set([...hidden, id])];
+    rememberHiddenIds(userId, ids);
+    setHidden(ids);
+  }
+
   function toggle() {
     const next = !open;
     setOpen(next);
 
-    if (next && announcements.length > 0) {
+    if (next && visible.length > 0) {
       // Union with the previous list so an older broadcast stays read.
-      const ids = [...new Set([...seen, ...announcements.map((announcement) => announcement.id)])];
+      const ids = [...new Set([...seen, ...visible.map((announcement) => announcement.id)])];
       rememberSeenIds(userId, ids);
       setSeen(ids);
     }
@@ -98,21 +124,45 @@ export function AnnouncementBell() {
             <p className="text-xs text-muted">Messages from the platform team.</p>
           </div>
 
-          {announcements.length === 0 ? (
+          {visible.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted">No announcements yet.</p>
           ) : (
             <ul className="max-h-80 divide-y divide-[var(--line)] overflow-y-auto">
-              {announcements.map((announcement) => (
-                <li key={announcement.id} className="px-3 py-2.5">
-                  <p className="text-sm font-semibold">{announcement.title}</p>
-                  <p className="mt-1 text-sm whitespace-pre-line text-muted">{announcement.body}</p>
-                  <p className="rsvp-hint mt-1">{formatDateTime(announcement.published_at)}</p>
+              {visible.map((announcement) => (
+                <li key={announcement.id} className="flex items-start gap-2 px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">{announcement.title}</p>
+                    <p className="mt-1 text-sm whitespace-pre-line text-muted">{announcement.body}</p>
+                    <p className="rsvp-hint mt-1">{formatDateTime(announcement.published_at)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPendingDelete(announcement)}
+                    aria-label={`Delete notification ${announcement.title}`}
+                    title="Delete notification"
+                    className="shrink-0 rounded-[var(--radius-sm)] p-1.5 text-muted hover:bg-danger-bg hover:text-danger"
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                  </button>
                 </li>
               ))}
             </ul>
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete this notification?"
+        message={`"${pendingDelete?.title ?? ''}" will be removed from your bell. Other accounts keep their own copy.`}
+        confirmLabel="Delete notification"
+        centered
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) dismiss(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

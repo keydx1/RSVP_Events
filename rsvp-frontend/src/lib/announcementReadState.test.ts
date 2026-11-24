@@ -30,3 +30,22 @@ describe('announcement read state', () => {
     expect(readSeenIds(7)).toEqual([4]);
   });
 });
+
+import { readHiddenIds, rememberHiddenIds } from './announcementReadState';
+
+describe('hidden announcements', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('remembers the notifications an organizer deleted, per account', () => {
+    rememberHiddenIds(7, [4, 5]);
+
+    expect(readHiddenIds(7)).toEqual([4, 5]);
+    expect(readHiddenIds(8)).toEqual([]);
+  });
+
+  it('ignores malformed hidden state', () => {
+    window.localStorage.setItem('announcements-hidden:7', '{not json');
+
+    expect(readHiddenIds(7)).toEqual([]);
+  });
+});

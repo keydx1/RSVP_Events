@@ -509,6 +509,8 @@ export type SeatingTableShape = 'round' | 'rectangular' | 'individual';
 
 export interface SeatingTable {
   id: number;
+  /** Table number, kept separate from the table name. */
+  number: string | null;
   name: string;
   capacity: number;
   shape: SeatingTableShape;

@@ -51,6 +51,19 @@ export function AppShell({
     return () => document.removeEventListener('keydown', onKey);
   }, [open, close]);
 
+  // While the mobile drawer is open the page behind it stays put: a swipe
+  // inside the sidebar must never scroll the content column.
+  useEffect(() => {
+    if (!open) return;
+
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = overflow;
+    };
+  }, [open]);
+
   return (
     <div className="min-h-dvh bg-bg">
       <a href="#main-content" className="rsvp-skip-link">
@@ -84,7 +97,7 @@ export function AppShell({
 
         <div className="px-4 pt-4 lg:pt-5">{sidebarHeader}</div>
 
-        <div className="mt-3 flex-1 overflow-y-auto px-3 pb-4">
+        <div className="mt-3 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
           <SidebarNav items={navItems} onNavigate={close} />
         </div>
 

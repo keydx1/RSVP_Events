@@ -44,6 +44,7 @@ class SeatingController extends Controller
     public function storeTable(Request $request, Event $event): JsonResponse
     {
         $data = $request->validate([
+            'number' => ['nullable', 'string', 'max:20'],
             'name' => ['required', 'string', 'min:1', 'max:60'],
             'capacity' => ['required', 'integer', 'min:1', 'max:200'],
             'notes' => ['nullable', 'string', 'max:160'],
@@ -52,6 +53,7 @@ class SeatingController extends Controller
 
         $table = SeatingTable::create([
             'event_id' => $event->id,
+            'number' => $data['number'] ?? null,
             'name' => $data['name'],
             'capacity' => $data['capacity'],
             'shape' => $data['shape'] ?? 'round',
@@ -61,6 +63,7 @@ class SeatingController extends Controller
 
         $this->audit->log('seating.table_created', $table, [], [
             'event_id' => $event->id,
+            'number' => $table->number,
             'name' => $table->name,
             'capacity' => $table->capacity,
         ]);
@@ -74,6 +77,7 @@ class SeatingController extends Controller
         abort_unless((int) $seatingTable->event_id === (int) $event->id, 404);
 
         $data = $request->validate([
+            'number' => ['nullable', 'string', 'max:20'],
             'name' => ['sometimes', 'string', 'min:1', 'max:60'],
             'capacity' => ['sometimes', 'integer', 'min:1', 'max:200'],
             'notes' => ['nullable', 'string', 'max:160'],
@@ -91,9 +95,9 @@ class SeatingController extends Controller
             }
         }
 
-        $old = $seatingTable->only(['name', 'capacity', 'notes', 'shape']);
+        $old = $seatingTable->only(['number', 'name', 'capacity', 'notes', 'shape']);
         $seatingTable->update($data);
-        $this->audit->log('seating.table_updated', $seatingTable, $old, $seatingTable->only(['name', 'capacity', 'notes', 'shape']));
+        $this->audit->log('seating.table_updated', $seatingTable, $old, $seatingTable->only(['number', 'name', 'capacity', 'notes', 'shape']));
 
         return ApiResponse::data($this->state($event), 'Table updated.');
     }
@@ -298,11 +302,12 @@ class SeatingController extends Controller
 
         return response()->streamDownload(function () use ($state) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Table', 'Seat', 'Guest No.', 'Guest Name', 'Companion', 'RSVP', 'Seat status']);
+            fputcsv($out, ['Table number', 'Table name', 'Seat', 'Guest No.', 'Guest Name', 'Companion', 'RSVP', 'Seat status']);
 
             foreach ($state['tables'] as $table) {
                 foreach ($table['people'] as $person) {
                     fputcsv($out, [
+                        $table['number'] ?? '',
                         $table['name'],
                         $person['seat_number'] ?? '—',
                         $person['guest_number'] ?? '—',
@@ -423,6 +428,7 @@ class SeatingController extends Controller
 
             $tablePayload[] = [
                 'id' => $table->id,
+                'number' => $table->number,
                 'name' => $table->name,
                 'capacity' => $table->capacity,
                 'shape' => $table->shape ?? 'round',

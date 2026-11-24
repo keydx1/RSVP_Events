@@ -159,10 +159,10 @@ export function OrganizerThemesPage() {
       <section className="mt-8 space-y-3 border-t border-line pt-6">
         <div>
           <h2 className="flex items-center gap-2 font-display text-lg font-bold">
-            <LayoutGrid size={18} aria-hidden="true" /> Seating arrangement
+            <LayoutGrid size={18} aria-hidden="true" /> Seating Arrangement
           </h2>
           <p className="rsvp-hint mt-0.5">
-            Pick an event, then build its tables, seat guests and watch the room fill up.
+            Table assignments, seating numbers, and guest placement.
           </p>
         </div>
 

@@ -36,10 +36,11 @@ class SeatingTest extends TestCase
             ->json('data');
     }
 
-    private function addTable(int $capacity = 4, string $name = 'Table 1'): array
+    private function addTable(int $capacity = 4, string $name = 'Table 1', ?string $number = null): array
     {
         return $this->actingAs($this->organizer)
             ->postJson("/api/organizer/events/{$this->event->id}/seating/tables", [
+                'number' => $number,
                 'name' => $name,
                 'capacity' => $capacity,
             ])
@@ -97,18 +98,21 @@ class SeatingTest extends TestCase
 
     public function test_organizer_can_create_edit_and_delete_tables(): void
     {
-        $table = $this->addTable(6, 'Head Table');
+        $table = $this->addTable(6, 'Head Table', '12');
 
+        $this->assertSame('12', $table['number']);
         $this->assertSame('Head Table', $table['name']);
         $this->assertSame(6, $table['capacity']);
 
         $updated = $this->actingAs($this->organizer)
             ->putJson("/api/organizer/events/{$this->event->id}/seating/tables/{$table['id']}", [
+                'number' => '14',
                 'name' => 'VIP Table',
                 'capacity' => 8,
             ])
             ->assertOk()->json('data.tables.0');
 
+        $this->assertSame('14', $updated['number']);
         $this->assertSame('VIP Table', $updated['name']);
         $this->assertSame(8, $updated['capacity']);
 

@@ -12,6 +12,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   /** When set, the user must type this exact string to enable the action. */
   typedConfirmation?: string;
+  /** Centre the dialog on every screen size. */
+  centered?: boolean;
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -23,6 +25,7 @@ export function ConfirmDialog({
   message,
   confirmLabel = 'Confirm',
   typedConfirmation,
+  centered = false,
   loading = false,
   onConfirm,
   onCancel,
@@ -41,6 +44,7 @@ export function ConfirmDialog({
       onClose={onCancel}
       title={title}
       size="sm"
+      centered={centered}
       footer={
         <>
           <Button variant="secondary" onClick={onCancel} disabled={loading}>
