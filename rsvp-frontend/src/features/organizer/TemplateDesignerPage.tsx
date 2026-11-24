@@ -37,6 +37,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { Textarea } from '@/components/ui/Textarea';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
@@ -1721,29 +1722,6 @@ export function TemplateDesignerPage() {
                 </Field>
               </div>
 
-              <Field label="Eyebrow line">
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    value={design.subtitle}
-                    maxLength={160}
-                    placeholder="You are invited"
-                    onChange={(inputEvent) => setTextFieldValue('subtitle', inputEvent.target.value)}
-                  />
-                )}
-              </Field>
-
-              <Field label="Headline" required>
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    value={design.headline}
-                    maxLength={160}
-                    onChange={(inputEvent) => setTextFieldValue('headline', inputEvent.target.value)}
-                  />
-                )}
-              </Field>
-
               <Field label="Message" hint="Shared line under the date and venue.">
                 {(ids) => (
                   <Textarea
@@ -1752,50 +1730,6 @@ export function TemplateDesignerPage() {
                     value={design.message}
                     maxLength={800}
                     onChange={(inputEvent) => setTextFieldValue('message', inputEvent.target.value)}
-                  />
-                )}
-              </Field>
-
-              <Field label="Footer line">
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    value={design.footer}
-                    maxLength={240}
-                    placeholder="We hope to see you there."
-                    onChange={(inputEvent) => setTextFieldValue('footer', inputEvent.target.value)}
-                  />
-                )}
-              </Field>
-
-              <Field
-                label="Date &amp; venue"
-                hint="Leave blank to use the event's own date and venue again."
-              >
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    value={design.text_overrides?.meta ?? ''}
-                    maxLength={300}
-                    placeholder="Fri, Jun 12, 2027 · Garden Pavilion"
-                    onChange={(inputEvent) => setTextFieldValue('meta', inputEvent.target.value)}
-                  />
-                )}
-              </Field>
-
-              <Field
-                label="RSVP deadline"
-                hint="Leave blank to use the event's RSVP deadline."
-              >
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    value={design.text_overrides?.deadline ?? ''}
-                    maxLength={200}
-                    placeholder="Kindly reply by Jun 1"
-                    onChange={(inputEvent) =>
-                      setTextFieldValue('deadline', inputEvent.target.value)
-                    }
                   />
                 )}
               </Field>
@@ -2089,17 +2023,14 @@ export function TemplateDesignerPage() {
                       </Field>
                       <Field label="Size">
                         {(ids) => (
-                          <Input
+                          <NumberInput
                             {...ids}
-                            type="number"
                             min={1}
                             max={40}
                             step={0.5}
                             value={selectedElement.font_size ?? 4}
-                            onChange={(inputEvent) =>
-                              changeElement(selectedElement.id, {
-                                font_size: Number(inputEvent.target.value),
-                              })
+                            onValueChange={(next) =>
+                              changeElement(selectedElement.id, { font_size: next })
                             }
                           />
                         )}
@@ -2157,17 +2088,14 @@ export function TemplateDesignerPage() {
                       </Field>
                       <Field label="Spacing">
                         {(ids) => (
-                          <Input
+                          <NumberInput
                             {...ids}
-                            type="number"
                             min={-2}
                             max={30}
                             step={0.5}
                             value={selectedElement.letter_spacing ?? 0}
-                            onChange={(inputEvent) =>
-                              changeElement(selectedElement.id, {
-                                letter_spacing: Number(inputEvent.target.value),
-                              })
+                            onValueChange={(next) =>
+                              changeElement(selectedElement.id, { letter_spacing: next })
                             }
                           />
                         )}
@@ -2284,39 +2212,34 @@ export function TemplateDesignerPage() {
                 )}
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {(['x', 'y', 'w', 'h'] as const).map((key) => (
-                    <Field key={key} label={key.toUpperCase()}> 
-                      {(ids) => (
-                        <Input
-                          {...ids}
-                          type="number"
-                          min={key === 'w' || key === 'h' ? 1 : -25}
-                          max={key === 'w' || key === 'h' ? 150 : 125}
-                          value={Math.round(selectedElement[key])}
-                          onChange={(inputEvent) =>
-                            changeElement(selectedElement.id, {
-                              [key]: Number(inputEvent.target.value),
-                            } as Partial<InvitationElement>)
-                          }
-                        />
-                      )}
-                    </Field>
+                  {(['x', 'y', 'w', 'h'] as const).map((key) => (                      <Field key={key} label={key.toUpperCase()}>
+                        {(ids) => (
+                          <NumberInput
+                            {...ids}
+                            min={key === 'w' || key === 'h' ? 1 : -25}
+                            max={key === 'w' || key === 'h' ? 150 : 125}
+                            value={Math.round(selectedElement[key])}
+                            onValueChange={(next) =>
+                              changeElement(selectedElement.id, {
+                                [key]: next,
+                              } as Partial<InvitationElement>)
+                            }
+                          />
+                        )}
+                      </Field>
                   ))}
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Field label="Rotation (°)">
                     {(ids) => (
-                      <Input
+                      <NumberInput
                         {...ids}
-                        type="number"
                         min={-180}
                         max={180}
                         value={selectedElement.rotation ?? 0}
-                        onChange={(inputEvent) =>
-                          changeElement(selectedElement.id, {
-                            rotation: Number(inputEvent.target.value),
-                          })
+                        onValueChange={(next) =>
+                          changeElement(selectedElement.id, { rotation: next })
                         }
                       />
                     )}

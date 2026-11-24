@@ -21,6 +21,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { Textarea } from '@/components/ui/Textarea';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
@@ -590,17 +591,6 @@ export function OrganizerTemplatesPage() {
     );
   }
 
-  /** Type a custom date/venue or deadline; blank falls back to the event. */
-  function setTextOverride(field: 'meta' | 'deadline', value: string) {
-    setDesign((current) => {
-      if (!current) return current;
-      const text_overrides = { ...(current.text_overrides ?? {}) };
-      if (value.trim()) text_overrides[field] = value;
-      else delete text_overrides[field];
-      return { ...current, text_overrides };
-    });
-  }
-
   function elementLabel(element: InvitationElement): string {
     if (element.type === 'text') return element.text?.slice(0, 22) || 'Text';
     if (element.type === 'sticker') return `Sticker ${element.sticker ?? ''}`;
@@ -866,29 +856,6 @@ export function OrganizerTemplatesPage() {
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Headline" required>
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    maxLength={160}
-                    value={design.headline}
-                    onChange={(event) => patchDesign({ headline: event.target.value })}
-                  />
-                )}
-              </Field>
-              <Field label="Eyebrow line">
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    maxLength={160}
-                    value={design.subtitle}
-                    onChange={(event) => patchDesign({ subtitle: event.target.value })}
-                  />
-                )}
-              </Field>
-            </div>
-
             <Field label="Message">
               {(ids) => (
                 <Input
@@ -899,46 +866,6 @@ export function OrganizerTemplatesPage() {
                 />
               )}
             </Field>
-
-            <Field label="Footer line">
-              {(ids) => (
-                <Input
-                  {...ids}
-                  maxLength={240}
-                  value={design.footer}
-                  placeholder="We hope to see you there."
-                  onChange={(event) => patchDesign({ footer: event.target.value })}
-                />
-              )}
-            </Field>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Date &amp; venue"
-                hint="Leave blank to use the event's own date and venue again."
-              >
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    maxLength={300}
-                    value={design.text_overrides?.meta ?? ''}
-                    placeholder="Fri, Jun 12, 2027 · Garden Pavilion"
-                    onChange={(event) => setTextOverride('meta', event.target.value)}
-                  />
-                )}
-              </Field>
-              <Field label="RSVP deadline" hint="Leave blank to use the event's RSVP deadline.">
-                {(ids) => (
-                  <Input
-                    {...ids}
-                    maxLength={200}
-                    value={design.text_overrides?.deadline ?? ''}
-                    placeholder="Kindly reply by Jun 1"
-                    onChange={(event) => setTextOverride('deadline', event.target.value)}
-                  />
-                )}
-              </Field>
-            </div>
 
             {(design.hidden_text_fields?.length ?? 0) > 0 && (
               <div className="rounded-[var(--radius-sm)] border border-dashed border-line p-2">
@@ -1174,17 +1101,14 @@ export function OrganizerTemplatesPage() {
                         </Field>
                         <Field label="Size">
                           {(ids) => (
-                            <Input
+                            <NumberInput
                               {...ids}
-                              type="number"
                               min={1}
                               max={40}
                               step={0.5}
                               value={selectedElement.font_size ?? 4}
-                              onChange={(event) =>
-                                changeElement(selectedElement.id, {
-                                  font_size: Number(event.target.value),
-                                })
+                              onValueChange={(next) =>
+                                changeElement(selectedElement.id, { font_size: next })
                               }
                             />
                           )}
@@ -1237,17 +1161,14 @@ export function OrganizerTemplatesPage() {
                         </Field>
                         <Field label="Spacing">
                           {(ids) => (
-                            <Input
+                            <NumberInput
                               {...ids}
-                              type="number"
                               min={-2}
                               max={30}
                               step={0.5}
                               value={selectedElement.letter_spacing ?? 0}
-                              onChange={(event) =>
-                                changeElement(selectedElement.id, {
-                                  letter_spacing: Number(event.target.value),
-                                })
+                              onValueChange={(next) =>
+                                changeElement(selectedElement.id, { letter_spacing: next })
                               }
                             />
                           )}
@@ -1358,39 +1279,34 @@ export function OrganizerTemplatesPage() {
                   )}
 
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {(['x', 'y', 'w', 'h'] as const).map((key) => (
-                      <Field key={key} label={key.toUpperCase()}>
-                        {(ids) => (
-                          <Input
-                            {...ids}
-                            type="number"
-                            min={key === 'w' || key === 'h' ? 1 : -25}
-                            max={key === 'w' || key === 'h' ? 150 : 125}
-                            value={Math.round(selectedElement[key])}
-                            onChange={(event) =>
-                              changeElement(selectedElement.id, {
-                                [key]: Number(event.target.value),
-                              } as Partial<InvitationElement>)
-                            }
-                          />
-                        )}
-                      </Field>
+                    {(['x', 'y', 'w', 'h'] as const).map((key) => (                        <Field key={key} label={key.toUpperCase()}>
+                          {(ids) => (
+                            <NumberInput
+                              {...ids}
+                              min={key === 'w' || key === 'h' ? 1 : -25}
+                              max={key === 'w' || key === 'h' ? 150 : 125}
+                              value={Math.round(selectedElement[key])}
+                              onValueChange={(next) =>
+                                changeElement(selectedElement.id, {
+                                  [key]: next,
+                                } as Partial<InvitationElement>)
+                              }
+                            />
+                          )}
+                        </Field>
                     ))}
                   </div>
 
                   <div className="grid gap-2 sm:grid-cols-2">
                     <Field label="Rotation (°)">
                       {(ids) => (
-                        <Input
+                        <NumberInput
                           {...ids}
-                          type="number"
                           min={-180}
                           max={180}
                           value={selectedElement.rotation ?? 0}
-                          onChange={(event) =>
-                            changeElement(selectedElement.id, {
-                              rotation: Number(event.target.value),
-                            })
+                          onValueChange={(next) =>
+                            changeElement(selectedElement.id, { rotation: next })
                           }
                         />
                       )}

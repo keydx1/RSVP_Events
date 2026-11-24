@@ -9,6 +9,7 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -417,13 +418,12 @@ export function GuestsPage() {
             </Field>
             <Field label="Plus ones allowed" hint="Extra seats this guest may bring.">
               {(ids) => (
-                <Input
+                <NumberInput
                   {...ids}
-                  type="number"
                   min={0}
                   max={20}
                   value={form.plus_ones_allowed ?? 0}
-                  onChange={(event) => setForm({ ...form, plus_ones_allowed: Number(event.target.value) })}
+                  onValueChange={(value) => setForm({ ...form, plus_ones_allowed: value })}
                 />
               )}
             </Field>

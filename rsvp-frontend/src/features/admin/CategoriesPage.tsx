@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -211,12 +212,11 @@ export function AdminCategoriesPage() {
             </Field>
             <Field label="Sort order">
               {(ids) => (
-                <Input
+                <NumberInput
                   {...ids}
-                  type="number"
                   min={0}
                   value={form.sort_order ?? 0}
-                  onChange={(event) => setForm({ ...form, sort_order: Number(event.target.value) })}
+                  onValueChange={(value) => setForm({ ...form, sort_order: value })}
                 />
               )}
             </Field>
