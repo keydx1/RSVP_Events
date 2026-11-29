@@ -4,8 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
+  ArrowUpRight,
   Check,
   ChevronLeft,
+  Circle,
+  ClipboardPaste,
   Copy,
   Download,
   Eye,
@@ -16,15 +19,19 @@ import {
   ImageDown,
   ImagePlus,
   Layers,
+  LayoutGrid,
   Lock,
+  Minus,
   Redo2,
   RotateCcw,
   Save,
   Sparkles,
+  Square,
   Trash2,
   Type,
   Undo2,
   Unlock,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -90,6 +97,14 @@ import type {
 } from '@/types/models';
 
 type ExportKind = 'png' | 'pdf' | 'html';
+
+/** The shape row is icon-only, so each preset gets its own glyph. */
+const SHAPE_ICONS = {
+  rectangle: Square,
+  circle: Circle,
+  line: Minus,
+  frame: Frame,
+} as const;
 
 const TEXT_FIELD_LABELS: Record<InvitationTextField, string> = {
   subtitle: 'Eyebrow line',
@@ -1129,9 +1144,7 @@ export function TemplateDesignerPage() {
               aria-label="Undo last change"
               title="Undo (Ctrl/⌘ + Z)"
               icon={<Undo2 size={14} aria-hidden="true" />}
-            >
-              Undo
-            </Button>
+            />
             <Button
               size="sm"
               variant="ghost"
@@ -1140,9 +1153,7 @@ export function TemplateDesignerPage() {
               aria-label="Redo last change"
               title="Redo (Ctrl/⌘ + Shift + Z)"
               icon={<Redo2 size={14} aria-hidden="true" />}
-            >
-              Redo
-            </Button>
+            />
             <Button
               size="sm"
               variant="ghost"
@@ -1164,22 +1175,30 @@ export function TemplateDesignerPage() {
             >
               <span className="sr-only">Zoom in</span>
             </Button>
-            <label className="flex items-center gap-1.5 rounded-[4px] px-1.5 text-xs font-semibold">
-              <input
-                type="checkbox"
-                checked={lockAspect}
-                onChange={(inputEvent) => setLockAspect(inputEvent.target.checked)}
-              />
-              Lock ratio
-            </label>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setLockAspect((value) => !value)}
+              aria-label={lockAspect ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
+              aria-pressed={lockAspect}
+              title={lockAspect ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
+              icon={
+                lockAspect ? (
+                  <Lock size={14} aria-hidden="true" />
+                ) : (
+                  <Unlock size={14} aria-hidden="true" />
+                )
+              }
+            />
             <Button
               size="sm"
               variant={previewMode ? 'primary' : 'secondary'}
               onClick={() => setPreviewMode((value) => !value)}
+              aria-label={previewMode ? 'Exit preview' : 'Preview'}
+              aria-pressed={previewMode}
+              title={previewMode ? 'Exit preview' : 'Preview'}
               icon={<Eye size={14} aria-hidden="true" />}
-            >
-              {previewMode ? 'Exit preview' : 'Preview'}
-            </Button>
+            />
             <Button
               size="sm"
               variant="ghost"
@@ -1192,10 +1211,10 @@ export function TemplateDesignerPage() {
                 setSelectedBackground(false);
                 setPreviewMode(false);
               }}
+              aria-label="Reset design"
+              title="Reset design"
               icon={<RotateCcw size={14} aria-hidden="true" />}
-            >
-              Reset design
-            </Button>
+            />
           </div>
           <Badge tone={elements.length ? 'success' : 'neutral'}>
             <Layers size={11} aria-hidden="true" /> {elements.length} element{elements.length === 1 ? '' : 's'}
@@ -1218,9 +1237,9 @@ export function TemplateDesignerPage() {
                       <ImageIcon size={14} aria-hidden="true" />
                     )
                   }
-                >
-                  {design.photo_as_background ? 'Use framed photo' : 'Use photo as background'}
-                </Button>
+                  aria-label={design.photo_as_background ? 'Use framed photo' : 'Use photo as background'}
+                  title={design.photo_as_background ? 'Use framed photo' : 'Use photo as background'}
+                />
               )}
               {selectedBackground && (
                 <Button
@@ -1234,29 +1253,29 @@ export function TemplateDesignerPage() {
                       <Trash2 size={14} aria-hidden="true" />
                     )
                   }
-                >
-                  {design.background_removed ? 'Restore background' : 'Remove background'}
-                </Button>
+                  aria-label={design.background_removed ? 'Restore background' : 'Remove background'}
+                  title={design.background_removed ? 'Restore background' : 'Remove background'}
+                />
               )}
               {selectedPhoto && (
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={removePhoto}
+                  aria-label="Remove photo"
+                  title="Remove photo"
                   icon={<Trash2 size={14} aria-hidden="true" />}
-                >
-                  Remove photo
-                </Button>
+                />
               )}
               {selectedTextField && (
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => hideTextField(selectedTextField)}
+                  aria-label="Delete text"
+                  title="Delete text"
                   icon={<Trash2 size={14} aria-hidden="true" />}
-                >
-                  Delete text
-                </Button>
+                />
               )}
               <Button
                 size="sm"
@@ -1266,9 +1285,10 @@ export function TemplateDesignerPage() {
                   setSelectedPhoto(false);
                   setSelectedBackground(false);
                 }}
-              >
-                Deselect
-              </Button>
+                aria-label="Deselect"
+                title="Deselect"
+                icon={<X size={14} aria-hidden="true" />}
+              />
             </div>
           </div>
         )}
@@ -1517,9 +1537,10 @@ export function TemplateDesignerPage() {
                   to={`/organizer/templates/catalog?type=${currentCatalogItem.eventType}`}
                   size="sm"
                   variant="ghost"
-                >
-                  View event type
-                </LinkButton>
+                  ariaLabel="View this event type's designs"
+                  title="View this event type's designs"
+                  icon={<ArrowUpRight size={14} aria-hidden="true" />}
+                />
               </div>
             )}
             <ul className="grid grid-cols-2 gap-2 xl:grid-cols-3">
@@ -1567,13 +1588,13 @@ export function TemplateDesignerPage() {
             </ul>
             <LinkButton
               to="/organizer/templates/catalog"
+              size="sm"
               variant="secondary"
-              fullWidth
               className="mt-3"
-              icon={<Sparkles size={15} aria-hidden="true" />}
-            >
-              Browse all {CATALOG_TEMPLATES.length} designs →
-            </LinkButton>
+              ariaLabel={`Browse all ${CATALOG_TEMPLATES.length} designs`}
+              title={`Browse all ${CATALOG_TEMPLATES.length} designs`}
+              icon={<LayoutGrid size={15} aria-hidden="true" />}
+            />
           </Card>
 
           <Card compact>
@@ -1601,6 +1622,8 @@ export function TemplateDesignerPage() {
                     size="sm"
                     variant="ghost"
                     onClick={design.background_removed ? restoreBackground : removeBackground}
+                    aria-label={design.background_removed ? 'Restore background' : 'Remove background'}
+                    title={design.background_removed ? 'Restore background' : 'Remove background'}
                     icon={
                       design.background_removed ? (
                         <RotateCcw size={14} aria-hidden="true" />
@@ -1608,9 +1631,7 @@ export function TemplateDesignerPage() {
                         <Trash2 size={14} aria-hidden="true" />
                       )
                     }
-                  >
-                    {design.background_removed ? 'Restore background' : 'Remove background'}
-                  </Button>
+                  />
                 </div>
                 <ul className="flex flex-wrap gap-2">
                   {PALETTE_SWATCHES.map((swatch) => {
@@ -1621,8 +1642,9 @@ export function TemplateDesignerPage() {
                           type="button"
                           onClick={() => patchPalette(swatch.palette)}
                           aria-pressed={active}
+                          aria-label={swatch.name}
                           title={swatch.name}
-                          className={`flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-xs font-semibold transition ${
+                          className={`grid h-9 w-9 place-items-center rounded-full border-2 transition hover:scale-105 ${
                             active ? 'border-primary-strong' : 'border-line hover:border-muted'
                           }`}
                         >
@@ -1633,7 +1655,6 @@ export function TemplateDesignerPage() {
                               background: `linear-gradient(135deg, ${swatch.palette.primary} 50%, ${swatch.palette.accent} 50%)`,
                             }}
                           />
-                          {swatch.name}
                         </button>
                       </li>
                     );
@@ -1744,9 +1765,10 @@ export function TemplateDesignerPage() {
                         size="sm"
                         variant="ghost"
                         onClick={() => restoreTextField(field)}
-                      >
-                        Restore {TEXT_FIELD_LABELS[field]}
-                      </Button>
+                        aria-label={`Restore ${TEXT_FIELD_LABELS[field]}`}
+                        title={`Restore ${TEXT_FIELD_LABELS[field]}`}
+                        icon={<RotateCcw size={14} aria-hidden="true" />}
+                      />
                     ))}
                   </div>
                 </div>
@@ -1770,19 +1792,19 @@ export function TemplateDesignerPage() {
                 size="sm"
                 variant="secondary"
                 onClick={addText}
+                aria-label="Add text"
+                title="Add text"
                 icon={<Type size={14} aria-hidden="true" />}
-              >
-                Text
-              </Button>
+              />
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => elementFileRef.current?.click()}
                 loading={uploadingElement}
+                aria-label="Add picture"
+                title="Add picture"
                 icon={<ImagePlus size={14} aria-hidden="true" />}
-              >
-                Picture
-              </Button>
+              />
               <input
                 ref={elementFileRef}
                 type="file"
@@ -1795,16 +1817,21 @@ export function TemplateDesignerPage() {
                   inputEvent.target.value = '';
                 }}
               />
-              {SHAPE_PRESETS.map((shape) => (
-                <Button
-                  key={shape}
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => addShape(shape)}
-                >
-                  {shape}
-                </Button>
-              ))}
+              {SHAPE_PRESETS.map((shape) => {
+                const ShapeIcon = SHAPE_ICONS[shape];
+
+                return (
+                  <Button
+                    key={shape}
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => addShape(shape)}
+                    aria-label={`Add ${shape} shape`}
+                    title={`Add ${shape} shape`}
+                    icon={<ShapeIcon size={14} aria-hidden="true" />}
+                  />
+                );
+              })}
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -1813,13 +1840,19 @@ export function TemplateDesignerPage() {
                 variant="ghost"
                 onClick={copySelectedElement}
                 disabled={!selectedElement}
+                aria-label="Copy element"
+                title="Copy element (Ctrl/⌘ + C)"
                 icon={<Copy size={14} aria-hidden="true" />}
-              >
-                Copy
-              </Button>
-              <Button size="sm" variant="ghost" onClick={pasteElement} disabled={!elementClipboard}>
-                Paste
-              </Button>
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={pasteElement}
+                disabled={!elementClipboard}
+                aria-label="Paste element"
+                title="Paste element (Ctrl/⌘ + V)"
+                icon={<ClipboardPaste size={14} aria-hidden="true" />}
+              />
               <span className="rsvp-hint">Ctrl/⌘ + C then V — or ⌘D to duplicate.</span>
             </div>
 
@@ -1944,14 +1977,19 @@ export function TemplateDesignerPage() {
                         size="sm"
                         variant="secondary"
                         onClick={() => useElementAsBackground(selectedElement)}
+                        aria-label="Use as background"
+                        title="Use as background"
                         icon={<ImageIcon size={14} aria-hidden="true" />}
-                      >
-                        Use as background
-                      </Button>
+                      />
                     )}
-                    <Button size="sm" variant="ghost" onClick={() => setSelectedElementId(null)}>
-                      Deselect
-                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setSelectedElementId(null)}
+                      aria-label="Deselect element"
+                      title="Deselect element"
+                      icon={<X size={14} aria-hidden="true" />}
+                    />
                   </div>
                 </div>
 

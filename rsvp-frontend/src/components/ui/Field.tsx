@@ -3,6 +3,10 @@ import { cn } from './cn';
 
 interface FieldProps {
   label: string;
+  /** Optional glyph shown before the label text. */
+  icon?: ReactNode;
+  /** Show the icon alone; the label becomes a tooltip and screen-reader text. */
+  iconOnly?: boolean;
   error?: string | null;
   hint?: ReactNode;
   required?: boolean;
@@ -15,7 +19,16 @@ interface FieldProps {
   }) => ReactNode;
 }
 
-export function Field({ label, error, hint, required, className, children }: FieldProps) {
+export function Field({
+  label,
+  icon,
+  iconOnly = false,
+  error,
+  hint,
+  required,
+  className,
+  children,
+}: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
@@ -23,8 +36,17 @@ export function Field({ label, error, hint, required, className, children }: Fie
 
   return (
     <div className={cn('w-full', className)}>
-      <label htmlFor={id} className="rsvp-label">
-        {label}
+      <label
+        htmlFor={id}
+        className="rsvp-label flex items-center gap-1.5"
+        title={iconOnly ? label : undefined}
+      >
+        {icon && (
+          <span aria-hidden="true" className={cn('shrink-0', iconOnly ? 'text-ink' : 'text-muted')}>
+            {icon}
+          </span>
+        )}
+        {iconOnly ? <span className="sr-only">{label}</span> : label}
         {required && (
           <span aria-hidden="true" className="text-danger">
             {' '}

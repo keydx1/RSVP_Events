@@ -9,6 +9,7 @@ import { buildGuestNav } from './guestNav';
 import { getInvitation } from '@/api/invitations';
 import { QUERY_KEYS } from '@/lib/constants';
 import { countdown, formatDate } from '@/lib/formatters';
+import { useEventClock } from '@/hooks/useEventClock';
 import { Skeleton } from '@/components/ui/States';
 import { useAuthStore } from '@/stores/authStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -46,6 +47,8 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
   });
 
   const event = invitationQuery.data?.event;
+  // The sidebar countdown and status follow the clock, not the fetch snapshot.
+  const clock = useEventClock(event);
 
   // The guest portal is phone-first, so the drawer starts closed on every
   // event change and the page title tracks the event.
@@ -74,7 +77,11 @@ export function GuestLayout({ sidebarHeader }: GuestLayoutProps) {
           </p>
           {event.starts_at && (
             <p className="mt-1.5 text-xs font-semibold text-primary-strong">
-              {event.is_over ? 'Event finished' : `Starts ${countdown(event.starts_at)}`}
+              {clock.isOver
+                ? 'Event finished'
+                : clock.hasStarted
+                  ? 'Happening now'
+                  : `Starts ${countdown(event.starts_at)}`}
             </p>
           )}
         </div>

@@ -54,18 +54,18 @@ describe('invitation catalog', () => {
     expect(new Set(CATALOG_EVENT_TYPES.map((type) => type.id)).size).toBe(30);
 
     for (const type of CATALOG_EVENT_TYPES) {
-      expect(type.designCount).toBe(15);
+      expect(type.designCount).toBe(16);
     }
   });
 
-  it('covers every event type with exactly fifteen designs and default copy', () => {
-    expect(CATALOG_TEMPLATES).toHaveLength(450);
+  it('covers every event type with exactly sixteen designs and default copy', () => {
+    expect(CATALOG_TEMPLATES).toHaveLength(480);
 
     for (const type of CATALOG_EVENT_TYPES) {
       const designs = catalogTemplatesFor(type.id);
-      expect(designs).toHaveLength(15);
-      expect(new Set(designs.map((design) => design.name)).size).toBe(15);
-      expect(new Set(designs.map((design) => design.sample.headline)).size).toBe(15);
+      expect(designs).toHaveLength(16);
+      expect(new Set(designs.map((design) => design.name)).size).toBe(16);
+      expect(new Set(designs.map((design) => design.sample.headline)).size).toBe(16);
       expect(CATALOG_COPY[type.id]).toBeDefined();
     }
   });
@@ -76,7 +76,7 @@ describe('invitation catalog', () => {
 
     for (const type of CATALOG_EVENT_TYPES) {
       const numbers = catalogTemplatesFor(type.id).map((item) => item.designNo);
-      expect(numbers).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+      expect(numbers).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
     }
   });
 
@@ -85,7 +85,7 @@ describe('invitation catalog', () => {
 
     expect(new Set(ids).size).toBe(ids.length);
     for (const item of CATALOG_TEMPLATES) {
-      expect(item.id).toMatch(/^[a-z-]+-(0[6-9]|1[0-9]|20)$/);
+      expect(item.id).toMatch(/^[a-z-]+-(0[6-9]|1[0-9]|2[01])$/);
       expect(item.id).toBe(`${item.eventType}-${String(item.designNo).padStart(2, '0')}`);
     }
   });
@@ -130,7 +130,7 @@ describe('invitation catalog', () => {
 
     expect(first?.name.length).toBeGreaterThan(0);
     expect(first?.sample.headline).toBe('BIANCA & RAFAEL');
-    expect(last?.name).toBe('White and Green Bold Grand Opening Invitation');
+    expect(last?.name).toBe('Cream and Fern Elegant Grand Opening Invitation');
     expect(last?.designNo).toBe(15);
   });
 
@@ -142,15 +142,59 @@ describe('invitation catalog', () => {
 
     for (const type of CATALOG_EVENT_TYPES) {
       const designs = catalogTemplatesFor(type.id);
-      expect(new Set(designs.map((design) => design.palette)).size).toBe(15);
-      expect(new Set(designs.map((design) => design.font)).size).toBe(15);
-      expect(new Set(designs.map((design) => design.name)).size).toBe(15);
+      expect(new Set(designs.map((design) => design.palette)).size).toBe(16);
+      expect(new Set(designs.map((design) => design.font)).size).toBe(16);
+      expect(new Set(designs.map((design) => design.name)).size).toBe(16);
+    }
+  });
+
+  it('ships an ivory-and-olive reference edition for every event type', () => {
+    for (const type of CATALOG_EVENT_TYPES) {
+      const reference = findCatalogTemplate(`${type.id}-21`);
+
+      expect(reference).toBeDefined();
+      expect(reference?.name).toBe(`Ivory and Olive ${type.name} Invitation`);
+      expect(reference?.palette).toBe(`olive-${type.id}`);
+      expect(reference?.align).toBe('center');
+      expect(reference?.ornament).toBe('frame');
+      expect(reference?.orientation).toBe('portrait');
+
+      // The reference edition never repeats another design's typeface.
+      const fonts = catalogTemplatesFor(type.id).map((item) => item.font);
+      expect(new Set(fonts).size).toBe(16);
+    }
+  });
+
+  it('sets every catalog design in serif type, like the reference invitation', () => {
+    const serifVoices = [
+      'elegant-serif',
+      'classic-wedding',
+      'luxury-editorial',
+      'romantic',
+      'vintage',
+      'traditional-serif',
+      'slab-serif',
+      'book-antiqua',
+      'century-schoolbook',
+      'cambria-serif',
+      'constantia-serif',
+      'perpetua-serif',
+      'charter-serif',
+      'iowan-serif',
+      'hoefler-serif',
+      'bookman-serif',
+    ];
+
+    for (const item of CATALOG_TEMPLATES) {
+      expect(serifVoices).toContain(item.font);
     }
   });
 
   it('adds five signature designs per event type, ready for both orientations', () => {
     for (const type of CATALOG_EVENT_TYPES) {
-      const signatures = catalogTemplatesFor(type.id).filter((item) => item.designNo >= 16);
+      const signatures = catalogTemplatesFor(type.id).filter(
+        (item) => item.designNo >= 16 && item.designNo <= 20,
+      );
 
       expect(signatures).toHaveLength(5);
       expect(new Set(signatures.map((item) => item.name)).size).toBe(5);

@@ -16,6 +16,7 @@ import { submitRsvp } from '@/api/invitations';
 import { toApiError } from '@/api/client';
 import { QUERY_KEYS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/formatters';
+import { useEventClock } from '@/hooks/useEventClock';
 import { toast } from '@/stores/toastStore';
 import { RSVP_ATTENDANCE_LABELS, RSVP_STATUS_TONE } from '@/types/enums';
 import type { Rsvp } from '@/types/models';
@@ -62,6 +63,8 @@ export function RsvpForm({
   onCancel?: () => void;
 }) {
   const { token, data, isLoading, isError, error, refetch } = useInvitation();
+  // The deadline closes the form live, without waiting for the next fetch.
+  const clock = useEventClock(data?.event);
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
   /** The saved response, shown as the post-submit confirmation. */
@@ -304,12 +307,16 @@ export function RsvpForm({
     );
   }
 
-  if (!permissions.rsvp_form) {
+  if (!permissions.rsvp_form || clock.rsvpClosed) {
     return (
       <Card>
         <CardHeader
           title="RSVP is closed"
-          description="The organizer has closed responses for this event."
+          description={
+            clock.rsvpClosed
+              ? 'The RSVP deadline has passed.'
+              : 'The organizer has closed responses for this event.'
+          }
         />
         <p className="text-sm text-muted">
           The deadline was {event.rsvp_deadline ? new Date(event.rsvp_deadline).toLocaleString() : 'reached'}.

@@ -70,7 +70,7 @@ class OrganizerRegistrationTest extends TestCase
             'proof_type' => 'gcash_receipt',
             'gcash_reference' => '1234567890123',
             'gcash_sender_number' => '09171234567',
-            'declared_amount' => 100,
+            'declared_amount' => 20000,
             'recipient_confirmed' => '1',
         ], $overrides), ['Accept' => 'application/json']);
     }
@@ -79,7 +79,7 @@ class OrganizerRegistrationTest extends TestCase
     {
         $response = $this->apply()->assertStatus(201)
             ->assertJsonPath('data.status', OrganizerApplicationStatus::PAYMENT_PENDING->value)
-            ->assertJsonPath('data.payment.amount', 100)
+            ->assertJsonPath('data.payment.amount', 20000)
             ->assertJsonPath('data.payment.gcash_number', '09270377666');
 
         $token = $this->tokenFrom($response);
@@ -161,7 +161,7 @@ class OrganizerRegistrationTest extends TestCase
             'full_name' => 'No Proof',
             'email' => 'noproof@gmail.com',
             'phone' => '09170000000',
-            'amount' => 100,
+            'amount' => 20000,
             'status' => 'payment_pending',
         ]);
 
@@ -248,12 +248,12 @@ class OrganizerRegistrationTest extends TestCase
             'full_name' => 'Legacy Organizer',
             'email' => 'legacy@gmail.com',
             'phone' => '09170000001',
-            'amount' => 100,
+            'amount' => 20000,
             'status' => OrganizerApplicationStatus::PAYMENT_PENDING->value,
             'proof_path' => 'organizer-applications/proofs/legacy.png',
             'proof_type' => 'gcash_receipt',
             'gcash_reference' => '1111111111111',
-            'declared_amount' => 100,
+            'declared_amount' => 20000,
             'proof_uploaded_at' => now(),
         ]);
 
@@ -287,7 +287,7 @@ class OrganizerRegistrationTest extends TestCase
                     'data' => [
                         'id' => 'pay_123',
                         'attributes' => [
-                            'amount' => 100,
+                            'amount' => 20000,
                             'currency' => 'PHP',
                             'metadata' => ['application_token' => $token],
                         ],
@@ -391,13 +391,13 @@ class OrganizerRegistrationTest extends TestCase
             'phone' => '09170000009',
             'organization_name' => 'Set Aside Events',
             'event_types' => ['wedding'],
-            'amount' => 100,
+            'amount' => 20000,
             'status' => OrganizerApplicationStatus::PAID->value,
             'proof_path' => 'organizer-applications/proofs/finished.png',
             'proof_type' => 'gcash_receipt',
             'proof_hash' => str_repeat('a', 64),
             'gcash_reference' => '9999999999999',
-            'declared_amount' => 100,
+            'declared_amount' => 20000,
             'proof_uploaded_at' => now()->subMonth(),
         ]);
 
@@ -461,12 +461,12 @@ class OrganizerRegistrationTest extends TestCase
             'full_name' => 'Legacy Two',
             'email' => 'legacy2@gmail.com',
             'phone' => '09170000002',
-            'amount' => 100,
+            'amount' => 20000,
             'status' => OrganizerApplicationStatus::PAYMENT_PENDING->value,
             'proof_path' => 'organizer-applications/proofs/legacy2.png',
             'proof_type' => 'gcash_receipt',
             'gcash_reference' => '2222222222222',
-            'declared_amount' => 100,
+            'declared_amount' => 20000,
             'proof_uploaded_at' => now(),
         ]);
 
@@ -494,7 +494,7 @@ class OrganizerRegistrationTest extends TestCase
             'full_name' => $applicant->name,
             'email' => 'delete-me@gmail.com',
             'phone' => '09170000010',
-            'amount' => 100,
+            'amount' => 20000,
             'status' => OrganizerApplicationStatus::PAYMENT_PENDING->value,
         ]);
 

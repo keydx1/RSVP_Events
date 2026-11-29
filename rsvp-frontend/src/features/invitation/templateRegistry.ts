@@ -42,7 +42,7 @@ export function starterDescription(id: string | null | undefined): string {
   const item = findCatalogTemplate(id);
   if (item) {
     const type = CATALOG_EVENT_TYPES.find((entry) => entry.id === item.eventType);
-    return `Design ${String(item.designNo).padStart(2, '0')} of ${type?.designCount ?? 15} in the ${type?.name ?? 'event'} catalog.`;
+    return `Design ${String(item.designNo).padStart(2, '0')} of ${type?.designCount ?? 16} in the ${type?.name ?? 'event'} catalog.`;
   }
 
   return INVITATION_PRESETS.find((preset) => preset.id === id)?.description ?? 'A custom invitation design.';

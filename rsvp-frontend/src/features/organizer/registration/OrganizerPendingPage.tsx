@@ -27,7 +27,7 @@ const TONES: Record<string, BadgeTone> = {
 };
 
 const MESSAGES: Record<string, string> = {
-  payment_pending: 'Waiting for your GCash payment. Pay exactly ₱1.00, then upload the receipt below.',
+  payment_pending: 'Waiting for your GCash payment. Pay exactly ₱200.00, then upload the receipt below.',
   paid: 'Payment received. Your organizer access is active — opening your workspace…',
   rejected: 'This application was rejected. Check the reason below.',
   expired: 'This application has expired.',

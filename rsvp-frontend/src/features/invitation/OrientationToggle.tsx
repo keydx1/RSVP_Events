@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { InvitationOrientation } from '@/types/models';
 
 const OPTIONS: InvitationOrientation[] = ['portrait', 'landscape'];
@@ -7,18 +8,36 @@ export function OrientationToggle({
   value,
   onChange,
   label = 'Orientation',
+  icon,
+  iconOnly = false,
   hint,
   className,
 }: {
   value: InvitationOrientation;
   onChange: (value: InvitationOrientation) => void;
   label?: string;
+  icon?: ReactNode;
+  /** Show the icon alone; the label becomes a tooltip and screen-reader text. */
+  iconOnly?: boolean;
   hint?: string;
   className?: string;
 }) {
   return (
     <div className={className}>
-      <p className="rsvp-label">{label}</p>
+      <p
+        className="rsvp-label flex items-center gap-1.5"
+        title={iconOnly ? label : undefined}
+      >
+        {icon && (
+          <span
+            aria-hidden="true"
+            className={`shrink-0 ${iconOnly ? 'text-ink' : 'text-muted'}`}
+          >
+            {icon}
+          </span>
+        )}
+        {iconOnly ? <span className="sr-only">{label}</span> : label}
+      </p>
       <div
         role="group"
         aria-label={label}

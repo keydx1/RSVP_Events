@@ -91,7 +91,7 @@ describe('login page role selector', () => {
 
     const link = screen.getByRole('link', { name: /register as an organizer/i });
     expect(link).toHaveAttribute('href', '/sign-up/organizer');
-    expect(screen.getByText(/\u20b11\/month via GCash/i)).toBeInTheDocument();
+    expect(screen.getByText(/\u20b1200\/month via GCash/i)).toBeInTheDocument();
   });
 
   it('offers a single submit button', () => {

@@ -24,7 +24,7 @@ export interface OrganizerStatus {
 }
 
 export interface OrganizerPaymentConfig {
-  /** Price in centavos — 100 means ₱1.00. */
+  /** Price in centavos — 20000 means ₱200.00. */
   amount: number;
   currency: string;
   gcash_number: string;

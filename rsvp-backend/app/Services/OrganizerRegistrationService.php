@@ -36,7 +36,7 @@ class OrganizerRegistrationService
             return $configured;
         }
 
-        return (int) (SystemSetting::value('payment.organizer_fee', 100) ?: 100);
+        return (int) (SystemSetting::value('payment.organizer_fee', 20000) ?: 20000);
     }
 
     /** @return array<string, mixed> */

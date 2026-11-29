@@ -22,7 +22,7 @@ export const AUTH_COPY_EN = {
   createAccount: 'Create an account',
   organizerCta: 'Want to host events?',
   organizerCtaLink: 'Register as an organizer',
-  organizerPrice: '₱1/month via GCash',
+  organizerPrice: '₱200/month via GCash',
   taglineTitle: 'Connect with your guests, wherever they are.',
   taglineBody:
     'One link for the invitation, the replies and the door list — nothing for your guests to install.',

@@ -107,7 +107,16 @@ export type InvitationFont =
   | 'geometric-sans'
   | 'classic-sans'
   | 'traditional-serif'
-  | 'blackletter';
+  | 'blackletter'
+  | 'book-antiqua'
+  | 'century-schoolbook'
+  | 'cambria-serif'
+  | 'constantia-serif'
+  | 'perpetua-serif'
+  | 'charter-serif'
+  | 'iowan-serif'
+  | 'hoefler-serif'
+  | 'bookman-serif';
 
 export type InvitationOrientation = 'portrait' | 'landscape';
 

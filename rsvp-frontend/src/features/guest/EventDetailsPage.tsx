@@ -6,10 +6,13 @@ import { ErrorState, Skeleton } from '@/components/ui/States';
 import { useInvitation } from './useInvitation';
 import { calendarUrl } from '@/api/invitations';
 import { countdown, formatDateTime } from '@/lib/formatters';
+import { useEventClock } from '@/hooks/useEventClock';
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONE } from '@/types/enums';
 
 export function EventDetailsPage() {
   const { token, data, isLoading, isError, error, refetch } = useInvitation();
+  // Derived from the timestamps, so the countdown crosses zero on screen.
+  const clock = useEventClock(data?.event);
 
   if (isLoading) {
     return (
@@ -38,7 +41,11 @@ export function EventDetailsPage() {
 
         {event.starts_at && (
           <p className="mb-4 text-sm font-semibold text-primary-strong">
-            {event.is_over ? 'This event has finished' : `Starts ${countdown(event.starts_at)}`}
+            {clock.isOver
+              ? 'This event has finished'
+              : clock.hasStarted
+                ? 'Happening now'
+                : `Starts ${countdown(event.starts_at)}`}
           </p>
         )}
 

@@ -33,11 +33,14 @@ export function PhotoEditor({
   onChange,
   photoAsBackground = false,
   onPhotoAsBackgroundChange,
+  iconOnly = false,
 }: {
   photo: InvitationPhoto | null;
   onChange: (photo: InvitationPhoto | null) => void;
   photoAsBackground?: boolean;
   onPhotoAsBackgroundChange?: (value: boolean) => void;
+  /** Show the icon alone; the label becomes a tooltip and screen-reader text. */
+  iconOnly?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -73,7 +76,17 @@ export function PhotoEditor({
   return (
     <div className="rounded-[var(--radius-sm)] border border-line p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="rsvp-label mb-0">Photo</span>
+        <span
+          className="rsvp-label mb-0 flex items-center gap-1.5"
+          title={iconOnly ? 'Photo' : undefined}
+        >
+          <ImageIcon
+            size={iconOnly ? 16 : 13}
+            aria-hidden="true"
+            className={`shrink-0 ${iconOnly ? 'text-ink' : 'text-muted'}`}
+          />
+          {iconOnly ? <span className="sr-only">Photo</span> : 'Photo'}
+        </span>
         {photo && (
           <span className="flex gap-1">
             <Button
@@ -81,18 +94,18 @@ export function PhotoEditor({
               variant="ghost"
               onClick={() => inputRef.current?.click()}
               loading={uploading}
+              aria-label="Replace photo"
+              title="Replace photo"
               icon={<RefreshCw size={14} aria-hidden="true" />}
-            >
-              Replace
-            </Button>
+            />
             <Button
               size="sm"
               variant="ghost"
               onClick={() => onChange(null)}
+              aria-label="Remove photo"
+              title="Remove photo"
               icon={<Trash2 size={14} aria-hidden="true" />}
-            >
-              Remove
-            </Button>
+            />
           </span>
         )}
       </div>
@@ -200,8 +213,9 @@ export function PhotoEditor({
               <Button
                 size="sm"
                 variant="secondary"
-                fullWidth
                 onClick={() => onPhotoAsBackgroundChange(!photoAsBackground)}
+                aria-label={photoAsBackground ? 'Use framed photo' : 'Use as full background'}
+                title={photoAsBackground ? 'Use framed photo' : 'Use as full background'}
                 icon={
                   photoAsBackground ? (
                     <Frame size={14} aria-hidden="true" />
@@ -209,9 +223,7 @@ export function PhotoEditor({
                     <ImageIcon size={14} aria-hidden="true" />
                   )
                 }
-              >
-                {photoAsBackground ? 'Use framed photo' : 'Use as full background'}
-              </Button>
+              />
               <p className="rsvp-hint">
                 {photoAsBackground
                   ? 'Drag the photo on the preview to reposition it. Drag it off the canvas to remove it from the background.'
@@ -232,10 +244,10 @@ export function PhotoEditor({
             variant="secondary"
             onClick={() => inputRef.current?.click()}
             loading={uploading}
-            icon={<ImagePlus size={15} aria-hidden="true" />}
-          >
-            Upload a photo
-          </Button>
+            aria-label="Upload a photo"
+            title="Upload a photo"
+            icon={<ImagePlus size={18} aria-hidden="true" />}
+          />
           <p className="rsvp-hint mt-1">
             JPG, PNG or WEBP up to 8 MB. Choose the fit and focus after uploading — the photo is
             never stretched.

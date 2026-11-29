@@ -4,18 +4,34 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
+  Blocks,
+  CalendarDays,
+  Circle,
   Copy,
+  Frame,
   Image as ImageIcon,
   ImagePlus,
   Layers,
+  LayoutTemplate,
+  ListOrdered,
   Lock,
+  MessageSquare,
+  Minus,
+  Palette,
   Plus,
+  Ratio,
+  RotateCcw,
   Sparkles,
+  Square,
+  Sticker,
+  Tag,
   Trash2,
   Type,
   Unlock,
+  X,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { BackLink } from '@/components/ui/BackLink';
 import { Card } from '@/components/ui/Card';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -24,7 +40,6 @@ import { Input } from '@/components/ui/Input';
 import { NumberInput } from '@/components/ui/NumberInput';
 import { Textarea } from '@/components/ui/Textarea';
 import { Select } from '@/components/ui/Select';
-import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 import { InvitationCanvas } from '@/features/invitation/InvitationCanvas';
@@ -72,6 +87,14 @@ import type {
   Template,
   TemplateBlock,
 } from '@/types/models';
+
+/** The shape row is icon-only, so each preset gets its own glyph. */
+const SHAPE_ICONS = {
+  rectangle: Square,
+  circle: Circle,
+  line: Minus,
+  frame: Frame,
+} as const;
 
 const BLOCK_TYPES = ['hero', 'details', 'rsvp', 'gallery', 'footer'] as const;
 
@@ -175,10 +198,13 @@ function ReadyMadeDesigns() {
   );
 }
 
-export function OrganizerTemplatesPage() {
+export function OrganizerTemplatesPage({ mode = 'library' }: { mode?: 'library' | 'builder' }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  const [builderOpen, setOpen] = useState(mode === 'builder');
+  // The builder has its own page at /organizer/templates/new. The library page
+  // still shows it as an in-place section, but never as a dialog.
+  const open = mode === 'builder' || builderOpen;
   const [name, setName] = useState('');
   const [catalogTypeId, setCatalogTypeId] = useState('ready-made');
   const [catalogApplyItem, setCatalogApplyItem] = useState<CatalogTemplate | null>(null);
@@ -194,6 +220,8 @@ export function OrganizerTemplatesPage() {
   // The uploaded photo behaves like a picture layer: a visible guide box when
   // idle, and drag/resize handles once it is selected on the preview.
   const previewRef = useRef<HTMLDivElement>(null);
+  // The builder is a section of this page, so opening it scrolls it into view.
+  const builderRef = useRef<HTMLDivElement>(null);
   const [photoBox, setPhotoBox] = useState<BaseTextBox | null>(null);
   const [previewCanvasWidth, setPreviewCanvasWidth] = useState(0);
   const [selectedPhoto, setSelectedPhoto] = useState(false);
@@ -208,6 +236,11 @@ export function OrganizerTemplatesPage() {
     const eventType = findCatalogTemplate(design.preset)?.eventType;
     if (eventType) setStickerSetId(eventType);
   }, [design.preset]);
+
+  // Opening the builder lands the organizer on it instead of at the page top.
+  useEffect(() => {
+    if (open) builderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [open]);
 
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Template | null>(null);
@@ -314,7 +347,7 @@ export function OrganizerTemplatesPage() {
       }),
     onSuccess: () => {
       toast.success('Template saved to your library.');
-      setOpen(false);
+      closeBuilder();
       setName('');
       setEventId('');
       setThemeId('');
@@ -607,21 +640,43 @@ export function OrganizerTemplatesPage() {
     );
   }
 
+  /** Leaves the builder for the library; the builder owns its own URL. */
+  function closeBuilder() {
+    if (mode === 'builder') {
+      navigate('/organizer/templates');
+      return;
+    }
+    setOpen(false);
+  }
+
   const previewEvent = { ...SAMPLE_EVENT, title: name.trim() || SAMPLE_EVENT.title };
   const previewWidth = design.orientation === 'landscape' ? 'max-w-[560px]' : 'max-w-[340px]';
 
   return (
     <>
-      <PageHeader
-        title="Templates"
-        description="Your saved invitation designs, plus the ready-made ones. Open any design to add a photo, switch portrait or landscape, and download it as PDF, PNG or HTML."
-        actions={
-          <Button onClick={() => setOpen(true)} icon={<Plus size={16} aria-hidden="true" />}>
-            New template
-          </Button>
-        }
-      />
+      {mode === 'builder' ? (
+        <PageHeader
+          title="New template"
+          description="Build your own invitation, add a photo, choose portrait or landscape, and preview it before saving."
+          actions={<BackLink to="/organizer/templates" label="Back to templates" />}
+        />
+      ) : (
+        <PageHeader
+          title="Templates"
+          description="Your saved invitation designs, plus the ready-made ones. Open any design to add a photo, switch portrait or landscape, and download it as PDF, PNG or HTML."
+          actions={
+            <Button
+              onClick={() => navigate('/organizer/templates/new')}
+              icon={<Plus size={16} aria-hidden="true" />}
+            >
+              New template
+            </Button>
+          }
+        />
+      )}
 
+      {mode === 'library' && (
+        <>
       {/* ── The organizer's own library ─────────────────────────────── */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
@@ -652,7 +707,7 @@ export function OrganizerTemplatesPage() {
               title="No saved templates yet"
               description="Create one here, or customize a ready-made design and save it to your library."
               icon={<Sparkles size={22} aria-hidden="true" />}
-              action={<Button onClick={() => setOpen(true)}>New template</Button>}
+              action={<Button onClick={() => navigate('/organizer/templates/new')}>New template</Button>}
             />
           </Card>
         ) : (
@@ -756,34 +811,27 @@ export function OrganizerTemplatesPage() {
           <ReadyMadeDesigns />
         )}
       </section>
+        </>
+      )}
 
-      {/* ── Custom template builder ────────────────────────────────── */}
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        size={design.orientation === 'landscape' ? '2xl' : 'xl'}
-        title="New template"
-        description="Build your own invitation, add a photo, choose portrait or landscape, and preview it before saving."
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => createMutation.mutate()}
-              loading={createMutation.isPending}
-              disabled={name.trim().length < 2}
-            >
-              Save template
-            </Button>
-          </>
-        }
-      >
-        <div
-          className={
-            'flex flex-col gap-4'
-          }
-        >
+      {/* ── Custom template builder — its own page, never a modal ──── */}
+      {open && (
+        <div ref={builderRef} className="scroll-mt-4">
+          <Card>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 className="font-display text-lg font-bold">New template</h2>
+                <p className="rsvp-hint mt-0.5">
+                  Build your own invitation, add a photo, choose portrait or landscape, and
+                  preview it before saving.
+                </p>
+              </div>
+              <Button variant="secondary" onClick={closeBuilder}>
+                Close builder
+              </Button>
+            </div>
+
+            <div className="flex flex-col gap-4">
           <div className="space-y-4">
             {error && (
               <div role="alert" className="rounded-[var(--radius-sm)] bg-danger-bg p-3 text-sm text-danger">
@@ -792,7 +840,12 @@ export function OrganizerTemplatesPage() {
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Template name" required>
+              <Field
+                label="Template name"
+                required
+                iconOnly
+                icon={<Tag size={16} aria-hidden="true" />}
+              >
                 {(ids) => (
                   <Input
                     {...ids}
@@ -801,7 +854,7 @@ export function OrganizerTemplatesPage() {
                   />
                 )}
               </Field>
-              <Field label="Theme">
+              <Field label="Theme" iconOnly icon={<Palette size={16} aria-hidden="true" />}>
                 {(ids) => (
                   <Select {...ids} value={themeId} onChange={(event) => setThemeId(event.target.value)}>
                     <option value="">No theme</option>
@@ -815,8 +868,9 @@ export function OrganizerTemplatesPage() {
               </Field>
             </div>
 
-            <Field
-              label="Event"
+            <Field                label="Event"
+                iconOnly
+                icon={<CalendarDays size={16} aria-hidden="true" />}
               hint="Leave this blank to save the design in your library, or pick an event to apply it immediately."
             >
               {(ids) => (
@@ -833,7 +887,11 @@ export function OrganizerTemplatesPage() {
             </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Starting design">
+              <Field
+                label="Starting design"
+                iconOnly
+                icon={<LayoutTemplate size={16} aria-hidden="true" />}
+              >
                 {(ids) => (
                   <Select
                     {...ids}
@@ -852,11 +910,13 @@ export function OrganizerTemplatesPage() {
               <OrientationToggle
                 value={design.orientation ?? 'portrait'}
                 onChange={(orientation) => patchDesign({ orientation })}
+                iconOnly
+                icon={<Ratio size={16} aria-hidden="true" />}
                 hint="Both formats keep your photo and text."
               />
             </div>
 
-            <Field label="Message">
+            <Field label="Message" iconOnly icon={<MessageSquare size={16} aria-hidden="true" />}>
               {(ids) => (
                 <Input
                   {...ids}
@@ -877,9 +937,10 @@ export function OrganizerTemplatesPage() {
                       size="sm"
                       variant="ghost"
                       onClick={() => restoreTextField(field)}
-                    >
-                      Restore {TEXT_FIELD_LABELS[field]}
-                    </Button>
+                      aria-label={`Restore ${TEXT_FIELD_LABELS[field]}`}
+                      title={`Restore ${TEXT_FIELD_LABELS[field]}`}
+                      icon={<RotateCcw size={14} aria-hidden="true" />}
+                    />
                   ))}
                 </div>
               </div>
@@ -888,13 +949,17 @@ export function OrganizerTemplatesPage() {
             <PhotoEditor
               photo={design.photo ?? null}
               onChange={(photo) => patchDesign({ photo })}
+              iconOnly
             />
 
             {/* Elements & layers — the same freeform tools as the designer. */}
             <div className="rounded-[var(--radius-sm)] border border-line p-3">
               <div className="mb-2 flex items-start justify-between gap-2">
                 <div>
-                  <p className="rsvp-label mb-0">Elements &amp; layers</p>
+                  <p className="rsvp-label mb-0 flex items-center" title="Elements & layers">
+                    <Layers size={16} aria-hidden="true" className="shrink-0" />
+                    <span className="sr-only">Elements &amp; layers</span>
+                  </p>
                   <p className="rsvp-hint mt-0.5">
                     Add text, pictures, shapes and stickers, then drag them on the preview.
                     Double-click a text layer to edit it.
@@ -910,19 +975,19 @@ export function OrganizerTemplatesPage() {
                   size="sm"
                   variant="secondary"
                   onClick={addText}
+                  aria-label="Add text"
+                  title="Add text"
                   icon={<Type size={14} aria-hidden="true" />}
-                >
-                  Text
-                </Button>
+                />
                 <Button
                   size="sm"
                   variant="secondary"
                   onClick={() => elementFileRef.current?.click()}
                   loading={uploadingElement}
+                  aria-label="Add picture"
+                  title="Add picture"
                   icon={<ImagePlus size={14} aria-hidden="true" />}
-                >
-                  Picture
-                </Button>
+                />
                 <input
                   ref={elementFileRef}
                   type="file"
@@ -935,16 +1000,29 @@ export function OrganizerTemplatesPage() {
                     event.target.value = '';
                   }}
                 />
-                {SHAPE_PRESETS.map((shape) => (
-                  <Button key={shape} size="sm" variant="ghost" onClick={() => addShape(shape)}>
-                    {shape}
-                  </Button>
-                ))}
+                {SHAPE_PRESETS.map((shape) => {
+                  const ShapeIcon = SHAPE_ICONS[shape];
+
+                  return (
+                    <Button
+                      key={shape}
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => addShape(shape)}
+                      aria-label={`Add ${shape} shape`}
+                      title={`Add ${shape} shape`}
+                      icon={<ShapeIcon size={14} aria-hidden="true" />}
+                    />
+                  );
+                })}
               </div>
 
               <div className="mt-3">
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                  <p className="rsvp-label mb-0">Stickers</p>
+                  <p className="rsvp-label mb-0 flex items-center" title="Stickers">
+                    <Sticker size={16} aria-hidden="true" className="shrink-0" />
+                    <span className="sr-only">Stickers</span>
+                  </p>
                   <Select
                     value={stickerSetId}
                     aria-label="Sticker set"
@@ -975,7 +1053,10 @@ export function OrganizerTemplatesPage() {
               </div>
 
               <div className="mt-3">
-                <p className="rsvp-label">Layers</p>
+                <p className="rsvp-label flex items-center" title="Layers">
+                  <ListOrdered size={16} aria-hidden="true" className="shrink-0" />
+                  <span className="sr-only">Layers</span>
+                </p>
                 {elements.length === 0 ? (
                   <p className="rsvp-hint">Nothing added yet. Use the buttons above to start.</p>
                 ) : (
@@ -1063,14 +1144,19 @@ export function OrganizerTemplatesPage() {
                           size="sm"
                           variant="secondary"
                           onClick={() => useElementAsBackground(selectedElement)}
+                          aria-label="Use as background"
+                          title="Use as background"
                           icon={<ImageIcon size={14} aria-hidden="true" />}
-                        >
-                          Use as background
-                        </Button>
+                        />
                       )}
-                      <Button size="sm" variant="ghost" onClick={() => setSelectedElementId(null)}>
-                        Deselect
-                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setSelectedElementId(null)}
+                        aria-label="Deselect element"
+                        title="Deselect element"
+                        icon={<X size={14} aria-hidden="true" />}
+                      />
                     </div>
                   </div>
 
@@ -1336,15 +1422,18 @@ export function OrganizerTemplatesPage() {
 
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className="rsvp-label mb-0">Blocks</span>
+                <span className="rsvp-label mb-0 flex items-center" title="Blocks">
+                  <Blocks size={16} aria-hidden="true" className="shrink-0" />
+                  <span className="sr-only">Blocks</span>
+                </span>
                 <Button
                   size="sm"
                   variant="secondary"
                   onClick={() => setBlocks([...blocks, { type: 'details', title: '' }])}
+                  aria-label="Add block"
+                  title="Add block"
                   icon={<Plus size={14} aria-hidden="true" />}
-                >
-                  Add block
-                </Button>
+                />
               </div>
 
               <ul className="space-y-2">
@@ -1377,9 +1466,9 @@ export function OrganizerTemplatesPage() {
                       variant="ghost"
                       onClick={() => setBlocks(blocks.filter((_, i) => i !== index))}
                       aria-label={`Remove block ${index + 1}`}
-                    >
-                      Remove
-                    </Button>
+                      title={`Remove block ${index + 1}`}
+                      icon={<Trash2 size={14} aria-hidden="true" />}
+                    />
                   </li>
                 ))}
               </ul>
@@ -1513,7 +1602,22 @@ export function OrganizerTemplatesPage() {
             </p>
           </div>
         </div>
-      </Modal>
+
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+              <Button
+                onClick={() => createMutation.mutate()}
+                loading={createMutation.isPending}
+                disabled={name.trim().length < 2}
+              >
+                Save template
+              </Button>
+              <Button variant="secondary" onClick={closeBuilder}>
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
 
       <CatalogApplyDialog
         item={catalogApplyItem}

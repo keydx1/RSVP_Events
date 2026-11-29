@@ -1,69 +1,103 @@
 /**
- * The invitation catalog (30 event types × 15 designs). Designs 1–5 come from
- * the original source tables; designs 6–15 are additional local variations.
- * Add a design by appending to CATALOG_TEMPLATES and keeping the
- * `eventType` / `designNo` pair unique. Keep sample copy as placeholder data;
- * applying a design to an event replaces it with the event's own details.
+ * The invitation catalog (30 event types × 16 designs). The whole catalog now
+ * follows the #VIAyakayJM reference design: cream paper, olive-green ink, a
+ * muted accent and a fine double frame. Palette keys are legacy identifiers
+ * from the old source tables; their values and display labels are the
+ * reference palette tinted per event family. Designs 16–20 are the signature
+ * set and 21 the full reference edition. Add a design by appending to
+ * CATALOG_TEMPLATES and keeping the `eventType` / `designNo` pair unique.
  */
 import type { Event, InvitationDesign, InvitationFont, InvitationPalette } from '@/types/models';
 
 export const CATALOG_PALETTES = {
-  'ivory-gold': { bg: '#FBF6EE', ink: '#2E2620', muted: '#6E6054', primary: '#8A5A2B', accent: '#C9A227' },
-  'white-green': { bg: '#F4F8F3', ink: '#17352A', muted: '#5E7268', primary: '#1B6B4A', accent: '#A8C6A1' },
-  'black-gold': { bg: '#111111', ink: '#F5EFE0', muted: '#B8AC94', primary: '#D4AF37', accent: '#8C6B2F' },
-  'green-cream': { bg: '#F4F1E4', ink: '#23372B', muted: '#6C7A65', primary: '#4B7A55', accent: '#C9C1A0' },
-  'cream-green': { bg: '#F7F3E5', ink: '#26362A', muted: '#6B7A63', primary: '#5E7C56', accent: '#B7C4A0' },
-  'black-white': { bg: '#FFFFFF', ink: '#111111', muted: '#6B6B6B', primary: '#111111', accent: '#C9C9C9' },
-  'pink-white': { bg: '#FDF3F6', ink: '#3B1F2B', muted: '#7E5A66', primary: '#C2507F', accent: '#F2B8CC' },
-  'black-beige': { bg: '#F2E9DC', ink: '#1E1B18', muted: '#6E6357', primary: '#1E1B18', accent: '#B99B6B' },
-  'purple-pink': { bg: '#F7EEF8', ink: '#2E1B33', muted: '#6E5873', primary: '#7B3F8C', accent: '#E39BC4' },
-  'beige-red-green': { bg: '#F3EADC', ink: '#2B2119', muted: '#7A6350', primary: '#9E2B25', accent: '#4F6B47' },
-  'blue-purple': { bg: '#F0F2FB', ink: '#1B1F3A', muted: '#5C6285', primary: '#3D4BB5', accent: '#8E5BC9' },
-  'pink-gold': { bg: '#FFF2F5', ink: '#3A1F2A', muted: '#8A6470', primary: '#C46A8E', accent: '#D4AF37' },
-  'pastel': { bg: '#F6F0FA', ink: '#2F2440', muted: '#6F6285', primary: '#7E6BB5', accent: '#E8C7D8' },
-  'gold-blue': { bg: '#F7F3E7', ink: '#14213D', muted: '#5A6780', primary: '#1E3A6E', accent: '#C9A227' },
-  'blue-pink': { bg: '#EEF4FB', ink: '#182B44', muted: '#5B7189', primary: '#2B5F96', accent: '#D98BA8' },
-  'pink-blue-coral': { bg: '#FDF1EE', ink: '#33302E', muted: '#7C6D68', primary: '#E07A5F', accent: '#6FA8C9' },
-  'black-orange': { bg: '#151311', ink: '#F7F2E8', muted: '#B5A99A', primary: '#D2691E', accent: '#F0A04B' },
-  'gold-brown': { bg: '#F6EFE2', ink: '#2D2118', muted: '#6F5B47', primary: '#7A5230', accent: '#C49A4A' },
-  'dark-green-pink': { bg: '#14261F', ink: '#F6EEE9', muted: '#B9C6BC', primary: '#3F6B52', accent: '#D9A3B0' },
-  'green-white': { bg: '#F6FAF6', ink: '#1F3328', muted: '#63776B', primary: '#3C7A57', accent: '#E8B7C7' },
-  'brown-vintage': { bg: '#F0E6D6', ink: '#2B2119', muted: '#6E5A45', primary: '#6B4A2B', accent: '#A88A5C' },
-  'blush': { bg: '#FDF2F4', ink: '#3A1E27', muted: '#7A5A64', primary: '#A33A6C', accent: '#D9A3B6' },
-  'red-pink': { bg: '#FBEDEE', ink: '#33181B', muted: '#7C565B', primary: '#B02A3A', accent: '#E58A9A' },
-  'purple-yellow': { bg: '#F3EEF9', ink: '#241A33', muted: '#665A78', primary: '#5B3E8E', accent: '#E8C33F' },
-  'navy-gold': { bg: '#0F1B2D', ink: '#F4EFE2', muted: '#BDB5A2', primary: '#C9A227', accent: '#E3D3A6' },
-  'black-lime': { bg: '#111311', ink: '#F3F3E8', muted: '#A9AD9A', primary: '#111311', accent: '#C6E82B' },
-  'red-green-beige': { bg: '#F3EAD8', ink: '#241C17', muted: '#6F5B4B', primary: '#A62B2B', accent: '#3F6B47' },
-  'red-white-green': { bg: '#FAF7F0', ink: '#1F241F', muted: '#6A716A', primary: '#B3262E', accent: '#2F6B45' },
-  'navy-peach': { bg: '#101C34', ink: '#F8EFE3', muted: '#C3B6A0', primary: '#D9A15B', accent: '#F2C7A0' },
-  'blue-gold-deco': { bg: '#0E1B33', ink: '#F5EEDC', muted: '#BFB49E', primary: '#C9A227', accent: '#4A6FA5' },
-  'orange-black': { bg: '#1A1512', ink: '#FBF1E4', muted: '#BDAE9B', primary: '#E07B24', accent: '#2B2B2B' },
-  'maroon-white': { bg: '#F7EFEA', ink: '#2E1517', muted: '#755C58', primary: '#6B1F2A', accent: '#B08A6A' },
-  'blue-white': { bg: '#F2F6FB', ink: '#17263A', muted: '#617184', primary: '#2B5F96', accent: '#7FA8C9' },
-  'blue-white-gold': { bg: '#F6F7F3', ink: '#172A3A', muted: '#5E7180', primary: '#2C5F8A', accent: '#C9A227' },
-  'orange-white': { bg: '#FFF8EE', ink: '#2B2118', muted: '#7A6A57', primary: '#E07B24', accent: '#F2C178' },
-  'pink-yellow': { bg: '#FFF6E8', ink: '#33261B', muted: '#7C6A57', primary: '#E7869B', accent: '#F2C94C' },
-  'blue-yellow': { bg: '#EFF6FB', ink: '#17263A', muted: '#5D7182', primary: '#2B5F96', accent: '#F2C94C' },
-  'yellow-black': { bg: '#FFF9E6', ink: '#1B1A14', muted: '#746F5A', primary: '#E8C33F', accent: '#1B1A14' },
-  'orange-yellow-teal': { bg: '#FDF3E3', ink: '#26221C', muted: '#746A5C', primary: '#E07B24', accent: '#2A7F7A' },
-  'purple-black': { bg: '#1A1320', ink: '#F4ECF7', muted: '#B9A9C4', primary: '#6B3FA0', accent: '#2B1F33' },
-  'grey-black': { bg: '#F2F2F0', ink: '#1B1B1B', muted: '#6E6E6A', primary: '#1B1B1B', accent: '#B8B8B2' },
-  'teal-cream': { bg: '#F2F0E6', ink: '#12302E', muted: '#5C7470', primary: '#1F6B66', accent: '#D9CBAA' },
-  'black-green': { bg: '#0D1410', ink: '#F1F5EF', muted: '#A9B7AC', primary: '#2F7A4F', accent: '#C6E82B' },
-  'red-beige': { bg: '#F3E7D8', ink: '#291B18', muted: '#75604F', primary: '#B23A2E', accent: '#D9B48A' },
-  'red-white': { bg: '#FFFFFF', ink: '#160F10', muted: '#6B5B5D', primary: '#C81E2B', accent: '#F2C94C' },
-  'pink-black': { bg: '#120E12', ink: '#FBEFF5', muted: '#B89BAC', primary: '#E83E8C', accent: '#3CFF8F' },
-  'black-neutral': { bg: '#111111', ink: '#F4F4F0', muted: '#A8A8A2', primary: '#111111', accent: '#DADADA' },
-  'purple-dance': { bg: '#21132E', ink: '#F6EFFA', muted: '#B8A6C4', primary: '#7B3FA0', accent: '#E86AB0' },
-  'red-black-vintage': { bg: '#F0E3D2', ink: '#241713', muted: '#74604F', primary: '#B23A2E', accent: '#2B1F1B' },
-  'green-orange': { bg: '#F3E9D7', ink: '#23301F', muted: '#6D7259', primary: '#3F6B47', accent: '#E07B24' },
-  'blue-navy-white': { bg: '#F2F5F9', ink: '#13233A', muted: '#5C6E82', primary: '#1F3A5F', accent: '#7FA8C9' },
-  'blue-gray': { bg: '#F1F4F8', ink: '#1A2430', muted: '#5E6B79', primary: '#2B5F96', accent: '#8A9AAB' },
-  'blue-orange': { bg: '#F0F4FA', ink: '#142033', muted: '#5C6B7E', primary: '#2B5F96', accent: '#E07B24' },
-  'red-gold': { bg: '#FBF0E4', ink: '#2B1715', muted: '#745B54', primary: '#A3262E', accent: '#C9A227' },
-  'purple-green': { bg: '#F3F1F8', ink: '#221B2E', muted: '#6A6378', primary: '#5B3E8E', accent: '#3F7A57' },
-  'blue-brown': { bg: '#EEF3F7', ink: '#1D2A33', muted: '#5E6F7A', primary: '#2F5D7C', accent: '#A9785A' },
+  'ivory-gold': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#C0A874' },
+  'white-green': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#A8B39A' },
+  'black-gold': { bg: '#1E2A22', ink: '#F5EFE0', muted: '#B9C0AE', primary: '#8FB08A', accent: '#C0A874' },
+  'green-cream': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#6B7A4E' },
+  'cream-green': { bg: '#F4EBDC', ink: '#33301F', muted: '#756A55', primary: '#50694A', accent: '#8A9B6A' },
+  'black-white': { bg: '#F1EDE2', ink: '#2B2B24', muted: '#6C6A5E', primary: '#4C6050', accent: '#8E928C' },
+  'pink-white': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#C99AA0' },
+  'black-beige': { bg: '#F4EBDC', ink: '#33301F', muted: '#756A55', primary: '#50694A', accent: '#B49A7E' },
+  'purple-pink': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#A98BB0' },
+  'beige-red-green': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#B87B52' },
+  'blue-purple': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#8A95B8' },
+  'pink-gold': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#D3AFAE' },
+  'pastel': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#B0A0C0' },
+  'gold-blue': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#C0A874' },
+  'blue-pink': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#7E9C9C' },
+  'pink-blue-coral': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#D0947E' },
+  'black-orange': { bg: '#22302A', ink: '#F2EEDF', muted: '#AEBBAF', primary: '#86A98C', accent: '#C4794E' },
+  'gold-brown': { bg: '#F4EBDC', ink: '#33301F', muted: '#756A55', primary: '#50694A', accent: '#B08A5C' },
+  'dark-green-pink': { bg: '#1E2A22', ink: '#F5EFE0', muted: '#B9C0AE', primary: '#8FB08A', accent: '#B07A8A' },
+  'green-white': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#7E9A6E' },
+  'brown-vintage': { bg: '#F4EBDC', ink: '#33301F', muted: '#756A55', primary: '#50694A', accent: '#A0785E' },
+  'blush': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#D3AFAE' },
+  'red-pink': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#A4737B' },
+  'purple-yellow': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#D6AE4E' },
+  'navy-gold': { bg: '#1A241F', ink: '#F1EDDE', muted: '#A9B6A8', primary: '#7FA07F', accent: '#C0A874' },
+  'black-lime': { bg: '#22302A', ink: '#F2EEDF', muted: '#AEBBAF', primary: '#86A98C', accent: '#7FA88E' },
+  'red-green-beige': { bg: '#F4EBDC', ink: '#33301F', muted: '#756A55', primary: '#50694A', accent: '#B87B52' },
+  'red-white-green': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#A4737B' },
+  'navy-peach': { bg: '#1A241F', ink: '#F1EDDE', muted: '#A9B6A8', primary: '#7FA07F', accent: '#D2A64C' },
+  'blue-gold-deco': { bg: '#1E2A22', ink: '#F5EFE0', muted: '#B9C0AE', primary: '#8FB08A', accent: '#C2A24E' },
+  'orange-black': { bg: '#22302A', ink: '#F2EEDF', muted: '#AEBBAF', primary: '#86A98C', accent: '#C08A5E' },
+  'maroon-white': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#B07A8A' },
+  'blue-white': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#8C9AA3' },
+  'blue-white-gold': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#8C9AA3' },
+  'orange-white': { bg: '#F4EBDC', ink: '#33301F', muted: '#756A55', primary: '#50694A', accent: '#C2A24E' },
+  'pink-yellow': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#D6AE4E' },
+  'blue-yellow': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#D2A64C' },
+  'yellow-black': { bg: '#22302A', ink: '#F2EEDF', muted: '#AEBBAF', primary: '#86A98C', accent: '#D6AE4E' },
+  'orange-yellow-teal': { bg: '#F4EBDC', ink: '#33301F', muted: '#756A55', primary: '#50694A', accent: '#7FA8A0' },
+  'purple-black': { bg: '#1A241F', ink: '#F1EDDE', muted: '#A9B6A8', primary: '#7FA07F', accent: '#A98BB0' },
+  'grey-black': { bg: '#F1EDE2', ink: '#2B2B24', muted: '#6C6A5E', primary: '#4C6050', accent: '#9AA098' },
+  'teal-cream': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#7FA8A0' },
+  'black-green': { bg: '#1E2A22', ink: '#F5EFE0', muted: '#B9C0AE', primary: '#8FB08A', accent: '#8A9B6A' },
+  'red-beige': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#B49A7E' },
+  'red-white': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#B87B52' },
+  'pink-black': { bg: '#1A241F', ink: '#F1EDDE', muted: '#A9B6A8', primary: '#7FA07F', accent: '#C99AA0' },
+  'black-neutral': { bg: '#1A241F', ink: '#F1EDDE', muted: '#A9B6A8', primary: '#7FA07F', accent: '#8E928C' },
+  'purple-dance': { bg: '#22302A', ink: '#F2EEDF', muted: '#AEBBAF', primary: '#86A98C', accent: '#B0A0C0' },
+  'red-black-vintage': { bg: '#F4EBDC', ink: '#33301F', muted: '#756A55', primary: '#50694A', accent: '#A4737B' },
+  'green-orange': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#C4794E' },
+  'blue-navy-white': { bg: '#1A241F', ink: '#F1EDDE', muted: '#A9B6A8', primary: '#7FA07F', accent: '#8C9AA3' },
+  'blue-gray': { bg: '#F1EDE2', ink: '#2B2B24', muted: '#6C6A5E', primary: '#4C6050', accent: '#7E9C9C' },
+  'blue-orange': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#C08A5E' },
+  'red-gold': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#B08A5C' },
+  'purple-green': { bg: '#F9F3E7', ink: '#2A322A', muted: '#6C6E5C', primary: '#48624B', accent: '#7FA88E' },
+  'blue-brown': { bg: '#F7EFE2', ink: '#2F3A2C', muted: '#736C58', primary: '#4A6647', accent: '#A0785E' },
+  // Reference edition (design 21): cream paper and olive green, tinted per
+  // event type the way #VIAyakayJM pairs an ivory page with sage-green ink.
+  'olive-wedding': { bg: '#FAF1E1', ink: '#2C3A2B', muted: '#6F6A55', primary: '#4E6B4C', accent: '#C0A874' },
+  'olive-birthday': { bg: '#FBF3E0', ink: '#3A2E1F', muted: '#7A6A52', primary: '#6B7A3E', accent: '#E0B34F' },
+  'olive-debut': { bg: '#F8F0E6', ink: '#33283A', muted: '#6F6178', primary: '#5E5B7A', accent: '#C9A227' },
+  'olive-graduation': { bg: '#F6F2E6', ink: '#1F2A33', muted: '#5F6B72', primary: '#3F5F4C', accent: '#B6A15E' },
+  'olive-anniversary': { bg: '#FAF1E1', ink: '#3A2F1E', muted: '#786550', primary: '#6B5A35', accent: '#C9A227' },
+  'olive-engagement': { bg: '#F7F0E3', ink: '#2F3A2E', muted: '#6D6A58', primary: '#4F6E52', accent: '#C7A982' },
+  'olive-baby-shower': { bg: '#FCF4E7', ink: '#3A3226', muted: '#7A6E5C', primary: '#7A7F55', accent: '#D9B48A' },
+  'olive-bridal-shower': { bg: '#FBF0E6', ink: '#3B2E30', muted: '#7A6668', primary: '#6A6B4A', accent: '#D2A6A0' },
+  'olive-baptism': { bg: '#F8F1E4', ink: '#22303A', muted: '#5F6A70', primary: '#4A6472', accent: '#C2B184' },
+  'olive-reunion': { bg: '#F5ECDD', ink: '#2E2418', muted: '#70604C', primary: '#5B4A33', accent: '#B08A5C' },
+  'olive-family-gathering': { bg: '#F7F1E2', ink: '#26332A', muted: '#66705F', primary: '#4C6B45', accent: '#C3B07A' },
+  'olive-christmas': { bg: '#FAF0DE', ink: '#2E241E', muted: '#74625A', primary: '#5C6B3E', accent: '#A64B3B' },
+  'olive-new-year': { bg: '#F7F0DF', ink: '#1E2A26', muted: '#5F6B62', primary: '#3E5546', accent: '#C9A227' },
+  'olive-halloween': { bg: '#F3E9D6', ink: '#2B2117', muted: '#6E5C49', primary: '#4A3D2A', accent: '#C97B2B' },
+  'olive-valentines': { bg: '#FBF0E4', ink: '#33201F', muted: '#7A5F5C', primary: '#6B4A3E', accent: '#C27A78' },
+  'olive-corporate-meeting': { bg: '#F4F3E8', ink: '#1F2A26', muted: '#5E6862', primary: '#3E5A4C', accent: '#9AA98A' },
+  'olive-business-conference': { bg: '#F4F2E7', ink: '#1B2A30', muted: '#5A6870', primary: '#2F4A55', accent: '#A8B39A' },
+  'olive-seminar': { bg: '#F8F2E3', ink: '#242B22', muted: '#666C5C', primary: '#4F6152', accent: '#C2A46A' },
+  'olive-workshop': { bg: '#F6F1E4', ink: '#1F2A30', muted: '#5D6A70', primary: '#4A5A63', accent: '#B7A88F' },
+  'olive-team-building': { bg: '#F7F3E2', ink: '#2A301F', muted: '#6A6E58', primary: '#56703F', accent: '#D2B24C' },
+  'olive-product-launch': { bg: '#F5F2E6', ink: '#1C2630', muted: '#5B6670', primary: '#3E4C58', accent: '#B99A6B' },
+  'olive-awarding': { bg: '#FAF2E0', ink: '#2F2718', muted: '#75664F', primary: '#5A4E33', accent: '#C9A227' },
+  'olive-school-program': { bg: '#F7F2E4', ink: '#222735', muted: '#5F6473', primary: '#4A5568', accent: '#B9A87C' },
+  'olive-sports': { bg: '#F6F0E1', ink: '#2B2119', muted: '#705F4E', primary: '#5A4A3A', accent: '#C0693B' },
+  'olive-concert': { bg: '#F4EDDC', ink: '#2A1F22', muted: '#6B585C', primary: '#4C3B3A', accent: '#C28A52' },
+  'olive-music-festival': { bg: '#F5EFDD', ink: '#1F2B22', muted: '#616D5C', primary: '#3F5B48', accent: '#D2A64C' },
+  'olive-charity': { bg: '#F6F1E3', ink: '#1E2B28', muted: '#5C6A66', primary: '#3F5F5B', accent: '#B79E72' },
+  'olive-fundraising': { bg: '#F6F1E4', ink: '#24301F', muted: '#62705A', primary: '#46603F', accent: '#C0A263' },
+  'olive-religious': { bg: '#F8F2E5', ink: '#1D2833', muted: '#5B6873', primary: '#445A6B', accent: '#C2B088' },
+  'olive-grand-opening': { bg: '#FAF2E1', ink: '#2A2318', muted: '#6F6450', primary: '#54493A', accent: '#C9A227' },
 } as const satisfies Record<string, InvitationPalette>;
 
 export type CatalogPaletteName = keyof typeof CATALOG_PALETTES;
@@ -71,7 +105,7 @@ export type CatalogPaletteName = keyof typeof CATALOG_PALETTES;
 export interface CatalogEventType {
   id: string;              // 'wedding', 'baby-shower', 'new-year'
   name: string;            // 'Wedding', 'Baby Shower', "New Year's Eve Party"
-  designCount: 15;         // always 15
+  designCount: 16;         // always 16
   accent: string;          // chip colour, from the event-type table
   description: string;     // one line, used by the gallery header
 }
@@ -79,7 +113,7 @@ export interface CatalogEventType {
 export interface CatalogTemplate {
   id: string;              // `${eventType}-${designNo padded}` e.g. 'debut-03'
   eventType: string;       // CatalogEventType['id']
-  designNo: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20;
+  designNo: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
   name: string;            // design title
   sample: {
     headline: string;      // placeholder sample name
@@ -94,36 +128,36 @@ export interface CatalogTemplate {
 }
 
 export const CATALOG_EVENT_TYPES: CatalogEventType[] = [
-  { id: 'wedding', name: 'Wedding', designCount: 15, accent: '#C9508A', description: 'Timeless vows, celebrations and receptions.' },
-  { id: 'birthday', name: 'Birthday Party', designCount: 15, accent: '#F7B500', description: 'Milestones for every age, from first to thirtieth.' },
-  { id: 'debut', name: 'Debut', designCount: 15, accent: '#B06AB3', description: 'Eighteenth-birthday celebrations with a formal flourish.' },
-  { id: 'graduation', name: 'Graduation Ceremony', designCount: 15, accent: '#2B5F96', description: 'Commencement, class pride and new beginnings.' },
-  { id: 'anniversary', name: 'Anniversary Celebration', designCount: 15, accent: '#C9A227', description: 'Golden years, decades of love and shared milestones.' },
-  { id: 'engagement', name: 'Engagement Party', designCount: 15, accent: '#3F6B52', description: 'A promise of forever, announced with style.' },
-  { id: 'baby-shower', name: 'Baby Shower', designCount: 15, accent: '#F2B8CC', description: 'Welcoming a little one with soft, joyful designs.' },
-  { id: 'bridal-shower', name: 'Bridal Shower', designCount: 15, accent: '#E58A9A', description: 'A toast to the bride-to-be before the big day.' },
-  { id: 'baptism', name: 'Baptism / Christening', designCount: 15, accent: '#7FA8C9', description: 'Faith, family and a day of blessing.' },
-  { id: 'reunion', name: 'Reunion', designCount: 15, accent: '#6B4A2B', description: 'Family, batch and class reunions that reconnect.' },
-  { id: 'family-gathering', name: 'Family Gathering', designCount: 15, accent: '#4B7A55', description: 'Picnics, garden days and the people who matter most.' },
-  { id: 'christmas', name: 'Christmas Party', designCount: 15, accent: '#B3262E', description: 'Festive dinners, holiday parties and seasonal cheer.' },
-  { id: 'new-year', name: 'New Year\'s Eve Party', designCount: 15, accent: '#C9A227', description: 'Countdowns, galas and a sparkling welcome to the year.' },
-  { id: 'halloween', name: 'Halloween Party', designCount: 15, accent: '#E07B24', description: 'Costume nights, spooky soirees and pumpkin parties.' },
-  { id: 'valentines', name: 'Valentine\'s Day Party', designCount: 15, accent: '#C81E2B', description: 'Love letters, romance and sweetheart socials.' },
-  { id: 'corporate-meeting', name: 'Corporate Meeting', designCount: 15, accent: '#3B7DD8', description: 'Reviews, planning sessions and team meetings.' },
-  { id: 'business-conference', name: 'Business Conference', designCount: 15, accent: '#2B5F96', description: 'Keynotes, call for papers and industry gatherings.' },
-  { id: 'seminar', name: 'Seminar', designCount: 15, accent: '#E07B24', description: 'Learning sessions, webinars and leadership talks.' },
-  { id: 'workshop', name: 'Workshop', designCount: 15, accent: '#7B3FA0', description: 'Hands-on training, art classes and maker sessions.' },
-  { id: 'team-building', name: 'Team Building', designCount: 15, accent: '#E8C33F', description: 'Retreats, huddles and activities that build trust.' },
-  { id: 'product-launch', name: 'Product Launch', designCount: 15, accent: '#2B5F96', description: 'Reveals, new collections and launch-night energy.' },
-  { id: 'awarding', name: 'Awarding Ceremony', designCount: 15, accent: '#C9A227', description: 'Recognition nights, merit awards and honour rolls.' },
-  { id: 'school-program', name: 'School Program', designCount: 15, accent: '#5B3E8E', description: 'Foundation days, PTA assemblies and campus events.' },
-  { id: 'sports', name: 'Sports Tournament', designCount: 15, accent: '#C81E2B', description: 'Football, volleyball, tryouts and championship days.' },
-  { id: 'concert', name: 'Concert', designCount: 15, accent: '#B23A2E', description: 'Live sets, jazz nights and stage-ready posters.' },
-  { id: 'music-festival', name: 'Music Festival', designCount: 15, accent: '#2F7A4F', description: 'Multi-act festivals, dance floors and outdoor stages.' },
-  { id: 'charity', name: 'Charity Event', designCount: 15, accent: '#1F6B66', description: 'Fundraisers, sponsored walks and community drives.' },
-  { id: 'fundraising', name: 'Fundraising Event', designCount: 15, accent: '#2F6B45', description: 'Donation appeals, bake sales and progress boards.' },
-  { id: 'religious', name: 'Religious Gathering', designCount: 15, accent: '#2C5F8A', description: 'Worship nights, services and fellowship gatherings.' },
-  { id: 'grand-opening', name: 'Grand Opening', designCount: 15, accent: '#C9A227', description: 'Store launches, showroom reveals and open-house days.' },
+  { id: 'wedding', name: 'Wedding', designCount: 16, accent: '#C9508A', description: 'Timeless vows, celebrations and receptions.' },
+  { id: 'birthday', name: 'Birthday Party', designCount: 16, accent: '#F7B500', description: 'Milestones for every age, from first to thirtieth.' },
+  { id: 'debut', name: 'Debut', designCount: 16, accent: '#B06AB3', description: 'Eighteenth-birthday celebrations with a formal flourish.' },
+  { id: 'graduation', name: 'Graduation Ceremony', designCount: 16, accent: '#2B5F96', description: 'Commencement, class pride and new beginnings.' },
+  { id: 'anniversary', name: 'Anniversary Celebration', designCount: 16, accent: '#C9A227', description: 'Golden years, decades of love and shared milestones.' },
+  { id: 'engagement', name: 'Engagement Party', designCount: 16, accent: '#3F6B52', description: 'A promise of forever, announced with style.' },
+  { id: 'baby-shower', name: 'Baby Shower', designCount: 16, accent: '#F2B8CC', description: 'Welcoming a little one with soft, joyful designs.' },
+  { id: 'bridal-shower', name: 'Bridal Shower', designCount: 16, accent: '#E58A9A', description: 'A toast to the bride-to-be before the big day.' },
+  { id: 'baptism', name: 'Baptism / Christening', designCount: 16, accent: '#7FA8C9', description: 'Faith, family and a day of blessing.' },
+  { id: 'reunion', name: 'Reunion', designCount: 16, accent: '#6B4A2B', description: 'Family, batch and class reunions that reconnect.' },
+  { id: 'family-gathering', name: 'Family Gathering', designCount: 16, accent: '#4B7A55', description: 'Picnics, garden days and the people who matter most.' },
+  { id: 'christmas', name: 'Christmas Party', designCount: 16, accent: '#B3262E', description: 'Festive dinners, holiday parties and seasonal cheer.' },
+  { id: 'new-year', name: 'New Year\'s Eve Party', designCount: 16, accent: '#C9A227', description: 'Countdowns, galas and a sparkling welcome to the year.' },
+  { id: 'halloween', name: 'Halloween Party', designCount: 16, accent: '#E07B24', description: 'Costume nights, spooky soirees and pumpkin parties.' },
+  { id: 'valentines', name: 'Valentine\'s Day Party', designCount: 16, accent: '#C81E2B', description: 'Love letters, romance and sweetheart socials.' },
+  { id: 'corporate-meeting', name: 'Corporate Meeting', designCount: 16, accent: '#3B7DD8', description: 'Reviews, planning sessions and team meetings.' },
+  { id: 'business-conference', name: 'Business Conference', designCount: 16, accent: '#2B5F96', description: 'Keynotes, call for papers and industry gatherings.' },
+  { id: 'seminar', name: 'Seminar', designCount: 16, accent: '#E07B24', description: 'Learning sessions, webinars and leadership talks.' },
+  { id: 'workshop', name: 'Workshop', designCount: 16, accent: '#7B3FA0', description: 'Hands-on training, art classes and maker sessions.' },
+  { id: 'team-building', name: 'Team Building', designCount: 16, accent: '#E8C33F', description: 'Retreats, huddles and activities that build trust.' },
+  { id: 'product-launch', name: 'Product Launch', designCount: 16, accent: '#2B5F96', description: 'Reveals, new collections and launch-night energy.' },
+  { id: 'awarding', name: 'Awarding Ceremony', designCount: 16, accent: '#C9A227', description: 'Recognition nights, merit awards and honour rolls.' },
+  { id: 'school-program', name: 'School Program', designCount: 16, accent: '#5B3E8E', description: 'Foundation days, PTA assemblies and campus events.' },
+  { id: 'sports', name: 'Sports Tournament', designCount: 16, accent: '#C81E2B', description: 'Football, volleyball, tryouts and championship days.' },
+  { id: 'concert', name: 'Concert', designCount: 16, accent: '#B23A2E', description: 'Live sets, jazz nights and stage-ready posters.' },
+  { id: 'music-festival', name: 'Music Festival', designCount: 16, accent: '#2F7A4F', description: 'Multi-act festivals, dance floors and outdoor stages.' },
+  { id: 'charity', name: 'Charity Event', designCount: 16, accent: '#1F6B66', description: 'Fundraisers, sponsored walks and community drives.' },
+  { id: 'fundraising', name: 'Fundraising Event', designCount: 16, accent: '#2F6B45', description: 'Donation appeals, bake sales and progress boards.' },
+  { id: 'religious', name: 'Religious Gathering', designCount: 16, accent: '#2C5F8A', description: 'Worship nights, services and fellowship gatherings.' },
+  { id: 'grand-opening', name: 'Grand Opening', designCount: 16, accent: '#C9A227', description: 'Store launches, showroom reveals and open-house days.' },
 ];
 
 export const CATALOG_COPY: Record<string, { message: string; footer: string }> = {
@@ -5690,25 +5724,26 @@ const EXTRA_DESIGN_STYLES = [
   'Bold',
 ] as const;
 
+// The reference invitation is set entirely in serif type, so every catalog
+// design draws from the serif library only. The set holds sixteen voices — the
+// catalog's per-event count — which keeps one spare for design 21.
 const EXTRA_DESIGN_FONTS: InvitationFont[] = [
-  'vintage',
-  'modern-sans',
-  'romantic',
-  'luxury-editorial',
-  'minimalist',
-  'classic-wedding',
-  'geometric-sans',
-  'handwritten',
-  'modern-elegant',
-  'poster-display',
   'elegant-serif',
-  'script',
-  'slab-serif',
-  'classic-sans',
-  'condensed-sans',
+  'classic-wedding',
+  'luxury-editorial',
+  'romantic',
+  'vintage',
   'traditional-serif',
-  'blackletter',
-  'monospace',
+  'slab-serif',
+  'book-antiqua',
+  'century-schoolbook',
+  'cambria-serif',
+  'constantia-serif',
+  'perpetua-serif',
+  'charter-serif',
+  'iowan-serif',
+  'hoefler-serif',
+  'bookman-serif',
 ];
 
 const EXTRA_DESIGN_FONT_STYLES: Record<InvitationFont, string> = {
@@ -5732,26 +5767,90 @@ const EXTRA_DESIGN_FONT_STYLES: Record<InvitationFont, string> = {
   'classic-sans': 'Traditional',
   'traditional-serif': 'Heritage',
   blackletter: 'Gothic',
+  'book-antiqua': 'Antiqua',
+  'century-schoolbook': 'Schoolbook',
+  'cambria-serif': 'Cambria',
+  'constantia-serif': 'Constantia',
+  'perpetua-serif': 'Perpetua',
+  'charter-serif': 'Charter',
+  'iowan-serif': 'Iowan',
+  'hoefler-serif': 'Hoefler',
+  'bookman-serif': 'Bookman',
 };
 
-const EXTRA_DESIGN_ORNAMENTS: CatalogTemplate['ornament'][] = [
-  'frame',
-  'band',
-  'dots',
-  'line',
-  'none',
-];
-const EXTRA_DESIGN_ALIGNMENTS: CatalogTemplate['align'][] = ['center', 'left'];
+// The reference design is a centred card inside a fine double frame, so every
+// catalog template now carries that frame and alignment.
+const EXTRA_DESIGN_ORNAMENTS: CatalogTemplate['ornament'][] = ['frame'];
+const EXTRA_DESIGN_ALIGNMENTS: CatalogTemplate['align'][] = ['center'];
 const EXTRA_DESIGN_ORIENTATIONS: CatalogTemplate['orientation'][] = ['portrait', 'landscape'];
-const EXTRA_DESIGN_PALETTES = Object.keys(CATALOG_PALETTES) as CatalogPaletteName[];
+// The reference edition's olive palettes stay out of the rotation that styles
+// designs 06–20, so adding them never reshuffles an existing design.
+const EXTRA_DESIGN_PALETTES = (Object.keys(CATALOG_PALETTES) as CatalogPaletteName[]).filter(
+  (name) => !name.startsWith('olive-'),
+);
 
+/*
+ * Display names of the reference palette. The keys are the legacy palette ids
+ * from the source tables; the names describe the cream-and-olive colours the
+ * catalog actually paints, so a design never advertises a colour it lost.
+ */
 const EXTRA_DESIGN_PALETTE_LABELS: Partial<Record<CatalogPaletteName, string>> = {
-  'blue-gold-deco': 'Blue and Gold',
-  'brown-vintage': 'Brown and Cream',
-  'red-black-vintage': 'Red and Black',
-  'purple-dance': 'Purple and Pink',
-  'black-neutral': 'Black and Grey',
-  'dark-green-pink': 'Dark Green and Pink',
+  'ivory-gold': 'Ivory and Gold',
+  'white-green': 'Pearl and Sage',
+  'black-gold': 'Deep Olive and Gold',
+  'green-cream': 'Cream and Olive',
+  'cream-green': 'Sand and Moss',
+  'black-white': 'Stone and Graphite',
+  'pink-white': 'Ivory and Rose',
+  'black-beige': 'Sand and Clay',
+  'purple-pink': 'Ivory and Plum',
+  'beige-red-green': 'Cream and Rust',
+  'blue-purple': 'Pearl and Indigo',
+  'pink-gold': 'Ivory and Blush',
+  pastel: 'Pearl and Lilac',
+  'gold-blue': 'Cream and Gold',
+  'blue-pink': 'Pearl and Sea',
+  'pink-blue-coral': 'Ivory and Coral',
+  'black-orange': 'Forest and Ember',
+  'gold-brown': 'Sand and Bronze',
+  'dark-green-pink': 'Deep Olive and Berry',
+  'green-white': 'Cream and Fern',
+  'brown-vintage': 'Sand and Chestnut',
+  blush: 'Pearl and Blush',
+  'red-pink': 'Cream and Wine',
+  'purple-yellow': 'Pearl and Marigold',
+  'navy-gold': 'Ink and Gold',
+  'black-lime': 'Forest and Jade',
+  'red-green-beige': 'Sand and Rust',
+  'red-white-green': 'Ivory and Wine',
+  'navy-peach': 'Ink and Amber',
+  'blue-gold-deco': 'Deep Olive and Ochre',
+  'orange-black': 'Forest and Copper',
+  'maroon-white': 'Ivory and Berry',
+  'blue-white': 'Pearl and Slate',
+  'blue-white-gold': 'Cream and Slate',
+  'orange-white': 'Sand and Ochre',
+  'pink-yellow': 'Ivory and Marigold',
+  'blue-yellow': 'Pearl and Amber',
+  'yellow-black': 'Forest and Marigold',
+  'orange-yellow-teal': 'Sand and Teal',
+  'purple-black': 'Ink and Plum',
+  'grey-black': 'Stone and Ash',
+  'teal-cream': 'Cream and Teal',
+  'black-green': 'Deep Olive and Moss',
+  'red-beige': 'Cream and Clay',
+  'red-white': 'Ivory and Rust',
+  'pink-black': 'Ink and Rose',
+  'black-neutral': 'Ink and Graphite',
+  'purple-dance': 'Forest and Lilac',
+  'red-black-vintage': 'Sand and Wine',
+  'green-orange': 'Cream and Ember',
+  'blue-navy-white': 'Ink and Slate',
+  'blue-gray': 'Stone and Sea',
+  'blue-orange': 'Pearl and Copper',
+  'red-gold': 'Cream and Bronze',
+  'purple-green': 'Pearl and Jade',
+  'blue-brown': 'Cream and Chestnut',
 };
 
 function extraPaletteLabel(palette: CatalogPaletteName): string {
@@ -5835,7 +5934,7 @@ function withDistinctAdditionalDesigns(templates: CatalogTemplate[]): CatalogTem
     const styleIndex = ((eventIndex * 10 + extraIndex) * styleStride) % styleSpace;
     const palette = EXTRA_DESIGN_PALETTES[styleIndex % paletteCount] ?? item.palette;
     const font =
-      EXTRA_DESIGN_FONTS[Math.floor(styleIndex / paletteCount) % fontCount] ?? 'modern-sans';
+      EXTRA_DESIGN_FONTS[Math.floor(styleIndex / paletteCount) % fontCount] ?? 'elegant-serif';
 
     return styled(item, palette, font);
   });
@@ -5887,13 +5986,113 @@ function withDistinctAdditionalDesigns(templates: CatalogTemplate[]): CatalogTem
 }
 
 /*
- * Designs 01–05 are the exact PDF catalog mockups and are no longer offered:
- * every event type ships its fifteen editable designs (06–20).
+ * Design 21 is the ivory-and-olive reference edition: one per event type, styled
+ * after the #VIAyakayJM wedding invitation (cream paper, olive green, a fine
+ * double frame, elegant serif, centred portrait). The palette is tinted per
+ * event type and the typeface is the first voice that event's other designs do
+ * not use, so the reference look never repeats an existing design.
  */
-export const CATALOG_TEMPLATES: CatalogTemplate[] = withDistinctAdditionalDesigns([
+const REFERENCE_SAMPLES: Record<string, CatalogTemplate['sample']> = {
+  wedding: { headline: 'MIGUEL & ISABELLA', tagline: 'IKA-7 NG NOBYEMBRE, 2026', venue: 'THE GARDEN CHAPEL' },
+  birthday: { headline: 'LIAM TURNS 7', tagline: 'ISANG HANDOG NA PAGDIRIWANG', venue: 'THE PAVILION' },
+  debut: { headline: 'ALESSANDRA CRUZ', tagline: 'IKA-18 KAARAWAN', venue: 'THE GRAND BALLROOM' },
+  graduation: { headline: 'MAGNA CUM LAUDE 2027', tagline: 'COMMENCEMENT RITES', venue: 'UNIVERSITY AUDITORIUM' },
+  anniversary: { headline: 'RAMON & LILIA', tagline: 'IKA-50 ANIBERSARYO', venue: 'THE HERITAGE HALL' },
+  engagement: { headline: 'PAOLO & ANIKA', tagline: 'ISANG PANGAKO NG PAG-IBIG', venue: 'THE GARDEN TERRACE' },
+  'baby-shower': { headline: 'BABY ELIAS', tagline: 'PAGSALUBONG SA SANGGOL', venue: 'SUNRISE CENTER' },
+  'bridal-shower': { headline: 'ANIKA REYES', tagline: 'HANDOG PARA SA NOBYA', venue: 'THE ROSE ROOM' },
+  baptism: { headline: 'BABY MATTEO', tagline: 'BINYAG SA PAROKYA', venue: 'ST. JOSEPH PARISH' },
+  reunion: { headline: 'ANG PAMILYANG SANTOS', tagline: 'PAGKIKITA MULI', venue: 'THE GARDEN PAVILION' },
+  'family-gathering': { headline: 'DELA CRUZ FAMILY DAY', tagline: 'PISTA NG PAMILYA', venue: 'THE COUNTRY CLUB' },
+  christmas: { headline: 'PASKO NG PAMILYA', tagline: 'HANDOG NA SALO-SALO', venue: 'THE GARDEN PAVILION' },
+  'new-year': { headline: 'BAGONG TAON 2027', tagline: 'SALUBONG SA BAGONG TAON', venue: 'THE ROOFTOP' },
+  halloween: { headline: 'HALLOWEEN SA BARYO', tagline: 'COSTUME PARTY', venue: 'THE OLD HOUSE' },
+  valentines: { headline: 'ARAW NG MGA PUSO', tagline: 'HAPUNAN NG PAG-IBIG', venue: 'THE ROSE ROOM' },
+  'corporate-meeting': { headline: 'TAUNANG PULONG NG TEAM', tagline: 'PAGSUSURI AT PAGPA-PLANO', venue: 'CONFERENCE ROOM A' },
+  'business-conference': { headline: 'TAGUMPAY 2027', tagline: 'TAUNANG KONPERENSYA', venue: 'THE CONVENTION CENTER' },
+  seminar: { headline: 'PAGPAPAUNLAD 2027', tagline: 'SEMINAR SA PAGTUTURO', venue: 'THE AUDITORIUM' },
+  workshop: { headline: 'PAGGAWA AT PAG-AARAL', tagline: 'HANDS-ON WORKSHOP', venue: 'THE MAKER SPACE' },
+  'team-building': { headline: 'ISANG TEAM, ISANG LAKAS', tagline: 'TEAM BUILDING RETREAT', venue: 'THE HILLSIDE CAMP' },
+  'product-launch': { headline: 'BAGONG KOLEKSYON', tagline: 'LAUNCH NIGHT', venue: 'THE SHOWROOM' },
+  awarding: { headline: 'GABI NG PARANGAL', tagline: 'PAGKILALA SA KAHUSAYAN', venue: 'THE GRAND BALLROOM' },
+  'school-program': { headline: 'ARAW NG PAARALAN', tagline: 'TAUNANG PALATUNTUNAN', venue: 'THE SCHOOL GYM' },
+  sports: { headline: 'LIGA 2027', tagline: 'PALARO NG BARANGAY', venue: 'THE SPORTS COMPLEX' },
+  concert: { headline: 'GABI NG MUSIKA', tagline: 'LIVE SA ENTABLADO', venue: 'THE OPEN GROUNDS' },
+  'music-festival': { headline: 'PIYESTA NG MUSIKA', tagline: 'TATLONG ARAW NG TUNOG', venue: 'THE FESTIVAL GROUNDS' },
+  charity: { headline: 'HANDOG PARA SA LAHAT', tagline: 'CHARITY GALA', venue: 'THE COMMUNITY HALL' },
+  fundraising: { headline: 'TULONG PARA SA KINABUKASAN', tagline: 'FUNDRAISING DINNER', venue: 'THE BANQUET HALL' },
+  religious: { headline: 'PAGSAMBA NG KOMUNIDAD', tagline: 'GABI NG PANALANGIN', venue: 'THE PARISH CHURCH' },
+  'grand-opening': { headline: 'BAGONG PINTUAN', tagline: 'GRAND OPENING', venue: 'THE FLAGSHIP STORE' },
+};
+
+/**
+ * Serif voices for the reference edition, first unused wins. The list mirrors
+ * the catalog's serif-only set, so design 21 stays in serif type even when an
+ * event's other designs have already used most of it.
+ */
+const REFERENCE_FONT_PREFERENCE: InvitationFont[] = [
+  'elegant-serif',
+  'classic-wedding',
+  'luxury-editorial',
+  'romantic',
+  'vintage',
+  'traditional-serif',
+  'slab-serif',
+  'book-antiqua',
+  'century-schoolbook',
+  'cambria-serif',
+  'constantia-serif',
+  'perpetua-serif',
+  'charter-serif',
+  'iowan-serif',
+  'hoefler-serif',
+  'bookman-serif',
+];
+
+function withReferenceDesigns(designs: CatalogTemplate[]): CatalogTemplate[] {
+  const usedFonts = new Map<string, Set<InvitationFont>>();
+  for (const item of designs) {
+    const fonts = usedFonts.get(item.eventType) ?? new Set<InvitationFont>();
+    fonts.add(item.font);
+    usedFonts.set(item.eventType, fonts);
+  }
+
+  return CATALOG_EVENT_TYPES.map((type): CatalogTemplate => {
+    const used = usedFonts.get(type.id) ?? new Set<InvitationFont>();
+
+    return {
+      id: `${type.id}-21`,
+      eventType: type.id,
+      designNo: 21,
+      name: `Ivory and Olive ${type.name} Invitation`,
+      sample:
+        REFERENCE_SAMPLES[type.id] ?? {
+          headline: type.name.toUpperCase(),
+          tagline: 'SAVE THE DATE',
+          venue: 'THE VENUE',
+        },
+      palette: `olive-${type.id}` as CatalogPaletteName,
+      font: REFERENCE_FONT_PREFERENCE.find((font) => !used.has(font)) ?? 'elegant-serif',
+      align: 'center',
+      ornament: 'frame',
+      orientation: 'portrait',
+    };
+  });
+}
+
+/*
+ * Designs 01–05 are the exact PDF catalog mockups and are no longer offered:
+ * every event type ships its sixteen editable designs (06–21).
+ */
+const CURATED_TEMPLATES: CatalogTemplate[] = withDistinctAdditionalDesigns([
   ...BASE_CATALOG_TEMPLATES,
   ...withSignatureDesigns(),
 ]).filter((item) => item.designNo > 5);
+
+export const CATALOG_TEMPLATES: CatalogTemplate[] = [
+  ...CURATED_TEMPLATES,
+  ...withReferenceDesigns(CURATED_TEMPLATES),
+];
 
 /*
  * Mirror of the library sample event. Duplicated instead of imported so this

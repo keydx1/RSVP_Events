@@ -16,6 +16,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States';
 import { createEvent, getEvent, listOrganizerThemes, listOrganizerTemplates, updateEvent } from '@/api/organizer';
 import { toApiError } from '@/api/client';
 import { toDateTimeLocal } from '@/lib/formatters';
+import { useNow } from '@/hooks/useNow';
 import { QUERY_KEYS } from '@/lib/constants';
 import { toast } from '@/stores/toastStore';
 
@@ -49,6 +50,9 @@ export function EventFormPage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string | null>(null);
+  // A clock rather than a snapshot: as the form sits open, times that have
+  // already passed drop out of the pickers instead of staying selectable.
+  const now = useNow(30_000);
 
   const eventQuery = useQuery({
     queryKey: QUERY_KEYS.organizerEvent(id ?? ''),
@@ -64,6 +68,7 @@ export function EventFormPage() {
     handleSubmit,
     reset,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -100,6 +105,22 @@ export function EventFormPage() {
       visibility: event.visibility,
     });
   }, [eventQuery.data, reset]);
+
+  /**
+   * Earliest selectable value for a picker: the current time, except when an
+   * existing event already sits in the past — editing it must not be blocked
+   * by the very value it was saved with.
+   */
+  const floorFor = (value: string | null | undefined) => {
+    const time = value ? new Date(value).getTime() : Number.NaN;
+    return toDateTimeLocal(
+      new Date(Number.isNaN(time) ? now : Math.min(now, time)).toISOString(),
+    );
+  };
+
+  const startMin = floorFor(eventQuery.data?.starts_at);
+  const deadlineMin = floorFor(eventQuery.data?.rsvp_deadline);
+  const startsAtValue = watch('starts_at');
 
   async function onSubmit(values: FormValues) {
     setFormError(null);
@@ -209,13 +230,30 @@ export function EventFormPage() {
               marker inside the form card's width. */}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Starts at" error={errors.starts_at?.message} required>
-              {(ids) => <Input {...ids} type="datetime-local" {...register('starts_at')} />}
+              {(ids) => (
+                <Input {...ids} type="datetime-local" min={startMin} {...register('starts_at')} />
+              )}
             </Field>
             <Field label="Ends at" error={errors.ends_at?.message}>
-              {(ids) => <Input {...ids} type="datetime-local" {...register('ends_at')} />}
+              {(ids) => (
+                <Input
+                  {...ids}
+                  type="datetime-local"
+                  min={startsAtValue || startMin}
+                  {...register('ends_at')}
+                />
+              )}
             </Field>
             <Field label="RSVP deadline" error={errors.rsvp_deadline?.message}>
-              {(ids) => <Input {...ids} type="datetime-local" {...register('rsvp_deadline')} />}
+              {(ids) => (
+                <Input
+                  {...ids}
+                  type="datetime-local"
+                  min={deadlineMin}
+                  max={startsAtValue || undefined}
+                  {...register('rsvp_deadline')}
+                />
+              )}
             </Field>
           </div>
 

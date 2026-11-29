@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('gcash_reference', 20)->nullable()->unique(); // one activation per reference
             $table->string('gcash_sender_number', 20)->nullable();
             $table->unsignedInteger('declared_amount')->nullable(); // centavos
-            $table->unsignedInteger('amount')->default(100);   // centavos
+            $table->unsignedInteger('amount')->default(20000); // centavos = ₱200.00
             $table->boolean('is_renewal')->default(false);
             $table->timestamp('proof_uploaded_at')->nullable();
             $table->string('status', 30)->default('payment_pending');

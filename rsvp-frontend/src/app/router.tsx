@@ -45,6 +45,7 @@ import { CheckInPage } from '@/features/organizer/CheckInPage';
 import { EventReportsPage } from '@/features/organizer/EventReportsPage';
 import { OrganizerThemesPage } from '@/features/organizer/ThemesPage';
 import { OrganizerTemplatesPage } from '@/features/organizer/TemplatesPage';
+import { NewTemplatePage } from '@/features/organizer/NewTemplatePage';
 
 import { InvitationPage } from '@/features/guest/InvitationPage';
 import { RsvpFormPage } from '@/features/guest/RsvpFormPage';
@@ -275,6 +276,15 @@ export const router = createBrowserRouter([
             element: (
               <RequirePermission permission="organizer.library.manage">
                 <TemplateCatalogPage />
+              </RequirePermission>
+            ),
+          },
+          // The builder is its own page; it must sit before the :presetId route.
+          {
+            path: 'templates/new',
+            element: (
+              <RequirePermission permission="organizer.library.manage">
+                <NewTemplatePage />
               </RequirePermission>
             ),
           },

@@ -13,7 +13,7 @@ class UploadOrganizerProofRequest extends ApiFormRequest
             'proof_type' => ['required', Rule::in(['gcash_receipt'])],
             'gcash_reference' => ['required', 'digits_between:13,20'],
             'gcash_sender_number' => ['required', 'regex:/^(09|\+639)\d{9}$/'],
-            'declared_amount' => ['required', 'integer', 'in:100'],
+            'declared_amount' => ['required', 'integer', 'in:20000'],
             'recipient_confirmed' => ['accepted'],
         ];
     }

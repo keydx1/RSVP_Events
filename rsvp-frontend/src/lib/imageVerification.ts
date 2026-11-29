@@ -147,8 +147,12 @@ export async function verifyGcashReceipt(
     };
   }
 
-  // A word boundary keeps ₱1.00 from matching inside ₱11.00.
-  const amountPattern = new RegExp(`\\b(?:php|p|₱)?\\s*${amount.replace('.', '\\.')}\\b`, 'i');
+  // The amount must stand on its own: the lookbehind keeps ₱200.00 from
+  // matching inside ₱1,200.00, and the word boundary keeps it out of ₱2,000.00.
+  const amountPattern = new RegExp(
+    `(?<![\\d,])(?:php|p|₱)?\\s*${amount.replace('.', '\\.')}\\b`,
+    'i',
+  );
 
   if (!amountPattern.test(text)) {
     return {

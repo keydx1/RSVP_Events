@@ -116,7 +116,7 @@ export async function uploadOrganizerProof(
   body.append('proof_type', 'gcash_receipt');
   body.append('gcash_reference', payload.gcash_reference);
   body.append('gcash_sender_number', payload.gcash_sender_number);
-  body.append('declared_amount', '100');
+  body.append('declared_amount', '20000');
   body.append('recipient_confirmed', '1');
 
   const { data } = await api.post<ApiEnvelope<OrganizerApplicationState>>(

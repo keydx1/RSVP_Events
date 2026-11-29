@@ -8,7 +8,7 @@ import { DEFAULT_FONT_PAIRING_ID, FONT_PAIRINGS, getFontPairing } from './fonts'
  */
 describe('invitation typography', () => {
   it('offers a typeface for every font classification', () => {
-    expect(FONT_PAIRINGS).toHaveLength(18);
+    expect(FONT_PAIRINGS).toHaveLength(27);
     expect(FONT_PAIRINGS.map((pairing) => pairing.name)).toEqual([
       'Elegant Serif',
       'Modern Sans Serif',
@@ -28,6 +28,15 @@ describe('invitation typography', () => {
       'Classic Sans',
       'Traditional Serif',
       'Blackletter / Gothic',
+      'Book Antiqua Serif',
+      'Century Schoolbook',
+      'Cambria',
+      'Constantia',
+      'Perpetua',
+      'Charter',
+      'Iowan Old Style',
+      'Hoefler Text',
+      'Bookman',
     ]);
   });
 

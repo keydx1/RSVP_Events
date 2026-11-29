@@ -13,6 +13,7 @@ import { AttendanceConfirmation } from '@/features/invitation/AttendanceConfirma
 import { getPublicEvent, submitPublicAttendance } from '@/api/invitations';
 import { APP_NAME } from '@/lib/constants';
 import { formatDateTime } from '@/lib/formatters';
+import { useEventClock } from '@/hooks/useEventClock';
 
 /**
  * Public event landing page (/guest/public/:slug).
@@ -29,6 +30,9 @@ export function PublicEventPage() {
     queryFn: () => getPublicEvent(slug),
     enabled: Boolean(slug),
   });
+
+  // A share link left open closes RSVP the moment the deadline passes.
+  const clock = useEventClock(query.data?.event);
 
   if (query.isLoading) {
     return (
@@ -120,7 +124,7 @@ export function PublicEventPage() {
         </Card>
 
         <div className="flex flex-col items-center gap-2">
-          {rsvp_open ? (
+          {rsvp_open && !clock.rsvpClosed ? (
             <LinkButton to="/login">Sign in to RSVP</LinkButton>
           ) : (
             <Badge tone="neutral">RSVP closed</Badge>

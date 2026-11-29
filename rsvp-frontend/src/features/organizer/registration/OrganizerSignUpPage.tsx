@@ -335,10 +335,10 @@ export function OrganizerSignUpPage() {
         : 'Pay with GCash';
   const subtitle =
     currentStep === 1
-      ? 'Create your account, then complete a ₱1 GCash payment for 30 days of organizer access.'
+      ? 'Create your account, then complete a ₱200 GCash payment for 30 days of organizer access.'
       : currentStep === 2
         ? 'Tell guests what you host. Your ID stays private and is never shown to guests.'
-        : 'Pay exactly ₱1.00, then upload the GCash receipt. Access activates instantly.';
+        : 'Pay exactly ₱200.00, then upload the GCash receipt. Access activates instantly.';
 
   return (
     <AuthShell

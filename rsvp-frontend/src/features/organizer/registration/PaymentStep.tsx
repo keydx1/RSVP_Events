@@ -18,7 +18,7 @@ const PHONE_RE = /^(09|\+639)\d{9}$/;
 
 const ACCEPTED = [
   'Original GCash receipt screenshot ("Send Money" / "Express Send")',
-  'Amount exactly ₱1.00 and recipient 09270377666',
+  'Amount exactly ₱200.00 and recipient 09270377666',
   'A reference number that matches the receipt screenshot',
   'Status Completed / Successful with a recent date and time',
 ];
